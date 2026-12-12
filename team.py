@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import fleet_config
+import team_access as access
 import team_engine as engine
 import team_store as db
 
@@ -44,12 +45,41 @@ def route(rid):
     return db.get("route", rid, db.HOME)
 
 
+async def locate(rid):
+    host = route(rid)
+    if db.get("route", rid):
+        return host
+    try:
+        db.read(rid)
+        return db.HOME
+    except ValueError:
+        pass
+    found = []
+    for target in sorted(set(db.all_items("link").values())):
+        try:
+            if await request(target, "exists", rid=rid):
+                found.append(target)
+        except (OSError, TimeoutError, ValueError):
+            continue
+    if len(found) != 1:
+        raise ValueError("Run not found on one reachable linked home. Check /team.")
+    db.put("route", rid, found[0])
+    return found[0]
+
+
 async def request(host, op, **data):
     packet = {"op": op, "home": host, "data": data}
     if host == db.HOME:
         return await local(packet)
+    if host not in FLEET.clients:
+        raise ValueError("Unregistered team host")
+    command = (
+        access.ssh(host)
+        if access.BASE.exists()
+        else FLEET.ssh(db.HOME, host, ["_team"])
+    )
     proc = await asyncio.create_subprocess_exec(
-        *FLEET.ssh(db.HOME, host, ["_team"]), stdin=-1, stdout=-1, stderr=-1
+        *command, stdin=-1, stdout=-1, stderr=-1
     )
     out, _ = await asyncio.wait_for(proc.communicate(json.dumps(packet).encode()), 210)
     if proc.returncode:
@@ -68,8 +98,18 @@ async def local(packet):
     if packet["home"] != db.HOME:
         raise ValueError("Wrong project home")
     op, d = packet["op"], packet["data"]
+    if op in ("profile", "pull", "start", "heartbeat", "proposal", "return"):
+        import team_queue
+
+        return team_queue.rpc(op, **d)
     if op == "preview":
         return await engine.preview(**d)
+    if op == "exists":
+        try:
+            db.read(d["rid"])
+            return True
+        except ValueError:
+            return False
     if op == "describe":
         return {"home": db.HOME, "projects": list(db.all_items("project"))}
     if op == "jobs":
@@ -125,7 +165,7 @@ async def assignment(rid, question, target, price, origin):
 
 async def preview(**params):
     target = home(params.get("project"))
-    if params.get("previous") and route(params["previous"]) != target:
+    if params.get("previous") and await locate(params["previous"]) != target:
         raise ValueError("Select the same project home as the original run")
     # A native thread and its checkpoint belong to this app-server home only.
     if (
@@ -174,12 +214,24 @@ def summary(row):
     lines = [
         f"{row['id']} · {spec['home']} · {row['state']} · {row['cc']:,} CC settled"
     ]
+    if work.get("delivery", {}).get("checks") == "passed":
+        d = work["delivery"]
+        lines.append(
+            "Integration checks passed · "
+            + d["commit"]
+            + " · "
+            + ("published" if d["published"] else "review on the project home")
+        )
+    if row.get("archived"):
+        lines.append(
+            "Read-only history from the previous home. Start a new request to rebuild context."
+        )
     if row["state"] == "preview":
         lines.extend(
             [
                 spec["question"],
                 f"{spec['lead']} lead · {spec['gpu']} · {spec['mode']} · no overall CC cap",
-                "Three checks, investigation while evidence improves, then synthesis.",
+                f"{spec.get('checks', 3)} checks, follow-ups while evidence improves, then synthesis.",
             ]
         )
         if spec["parent"]:
@@ -199,6 +251,19 @@ def summary(row):
             lines.append(f"{spec['project']} @ {p['base']} · " + ", ".join(p["paths"]))
             if spec["mode"] != "read":
                 lines.append("Checks " + json.dumps(p["checks"]))
+                if p.get("writers"):
+                    lines.append("Eligible writers · " + ", ".join(p["writers"]))
+                    lines.append(
+                        "One fresh "
+                        + spec["gpu"]
+                        + " proposal per file on a writer. Allow reassignment of unstarted work and local checks."
+                    )
+                    lines.append(
+                        "Exchange task commits via "
+                        + p["exchange"]
+                        + " · writer clones the tracked project."
+                    )
+                    lines.append("Part checks " + json.dumps(p["parts"]))
             if spec["mode"] == "publish":
                 lines.append(
                     f"Publish to {p['remote']}/{p['branch']} · endpoint {p['endpoint']}"
@@ -208,6 +273,8 @@ def summary(row):
             warm = entry["warm_cc"]
             lines.append(
                 target
+                + f" · {entry.get('slots', 1)} slot"
+                + ("s" if entry.get("slots", 1) != 1 else "")
                 + " · copy "
                 + ("1 CC/MiB rounded up" if copy is None else f"{copy} CC")
                 + " · prepare "
@@ -233,9 +300,30 @@ def summary(row):
                 f"  {reused:,} reused · {j['evaluated']:,} new · {j['seconds']}s"
             )
             lines.append("  " + j["answer"])
-    for k in ("answer", "basis", "error"):
+    for part, t in work.get("tasks", {}).items():
+        lines.append(
+            " · ".join(
+                str(v)
+                for v in (part, t["writer"], t["state"], t["sha"], t["error"])
+                if v
+            )
+        )
+    for k in (
+        ("error",)
+        if work.get("delivery", {}).get("checks") == "passed"
+        and not work.get("assessment")
+        else ("answer", "basis", "error")
+    ):
         if work.get(k):
             lines.append(work[k])
+    if work.get("claims"):
+        lines.append(
+            "Verified quotations from the pinned files."
+            if work["verified"]
+            else "Partial evidence."
+        )
+    for gap in work.get("unresolved", []):
+        lines.append("Unresolved · " + gap)
     if work.get("delivery"):
         lines.append(json.dumps(work["delivery"]))
     return "\n".join(lines)
@@ -274,6 +362,17 @@ async def ui(data):
                 option(
                     "New investigation", "Preview before spending", draft="/fanout "
                 ),
+                *(
+                    [
+                        option(
+                            "Propose tested changes",
+                            "Review project and writers",
+                            draft="/fanout --edit ",
+                        )
+                    ]
+                    if current
+                    else []
+                ),
                 option("Team runs", "Results and cancellations", op="team-jobs"),
                 option("Project homes", "Choose who coordinates", op="projects"),
             ],
@@ -293,6 +392,21 @@ async def ui(data):
     if op == "fanout":
         lead = "openai" if arg.startswith("--openai ") else "local"
         question = arg.removeprefix("--openai ")
+        mode = "edit" if question.startswith("--edit ") else "read"
+        question = question.removeprefix("--edit ")
+        if mode == "edit" and not current:
+            raise ValueError("Choose a registered project with /project NAME first")
+        checks = None
+        if question.startswith("--checks "):
+            fields = question.split(maxsplit=2)
+            if len(fields) != 3 or not fields[1].isdecimal():
+                raise ValueError("Use /fanout --checks N QUESTION")
+            checks = int(fields[1])
+            question = fields[2]
+        if question.startswith("--") and not question.startswith(("--on ", "--from ")):
+            raise ValueError(
+                "Use /fanout [--openai] [--edit] [--checks N] [--on HOST[,HOST]] [--from RUN_ID] QUESTION"
+            )
         previous = None
         workers = None
         if question.startswith("--on "):
@@ -314,6 +428,8 @@ async def ui(data):
             thread=thread,
             origin_thread=thread,
             lead=lead,
+            mode=mode,
+            checks=checks,
             previous=previous,
             workers=workers,
             source="native",
@@ -322,7 +438,7 @@ async def ui(data):
     else:
         rid = a.get("run") or arg
         action = {"team-approve": "approve", "cancel": "cancel"}.get(op, "result")
-        row = await request(route(rid), action, rid=rid, proof=a.get("proof"))
+        row = await request(await locate(rid), action, rid=rid, proof=a.get("proof"))
     rid = row["id"]
     body = summary(row)
     if row["state"] == "preview":
@@ -345,6 +461,12 @@ async def ui(data):
                     "Get another quote without spending",
                     op="fanout",
                     args=("--openai " if spec["lead"] == "openai" else "")
+                    + ("--edit " if spec["mode"] == "edit" else "")
+                    + (
+                        "--checks " + str(spec["checks"]) + " "
+                        if "checks" in spec
+                        else ""
+                    )
                     + "--on "
                     + ",".join(g["host"] for g in spec["workers"].values())
                     + " "
@@ -381,6 +503,7 @@ async def ui(data):
         return result
     if (
         op == "result"
+        and not row.get("archived")
         and row["state"] == "completed"
         and row["spec"]["lead"] == "local"
         and row["spec"].get("project") == current
@@ -451,6 +574,8 @@ def parser():
     commands = p.add_subparsers(dest="op", required=True)
     for name in (
         "projects",
+        "writer",
+        "reconcile",
         "project",
         "team",
         "jobs",
@@ -464,6 +589,14 @@ def parser():
     ):
         c = commands.add_parser(name)
         c.add_argument("--json", action="store_true")
+        if name == "writer":
+            sub = c.add_subparsers(dest="action", required=True)
+            for action in ("join", "leave", "install", "run", "once", "status"):
+                subcmd = sub.add_parser(action)
+                if action in ("install", "run"):
+                    subcmd.add_argument("--slots", type=int, default=1)
+                if action in ("join", "leave"):
+                    subcmd.add_argument("project")
         if name == "project":
             sub = c.add_subparsers(dest="action", required=True)
             add = sub.add_parser("add")
@@ -473,6 +606,18 @@ def parser():
             add.add_argument("--test", action="append", default=[])
             add.add_argument("--remote")
             add.add_argument("--branch")
+            add.add_argument("--writer", action="append", choices=sorted(FLEET.clients))
+            add.add_argument(
+                "--part-test", action="append", default=[], metavar="PATH=COMMAND"
+            )
+            for action in ("move-plan", "pack", "restore", "activate"):
+                manage = sub.add_parser(action)
+                manage.add_argument("name")
+                if action in ("pack", "restore"):
+                    manage.add_argument("directory")
+                if action == "restore":
+                    manage.add_argument("--repo", required=True)
+                    manage.add_argument("--digest", required=True)
             link = sub.add_parser("link")
             link.add_argument("name")
             link.add_argument("host", choices=sorted(FLEET.clients))
@@ -499,7 +644,8 @@ def parser():
             c.add_argument("--warm", action="store_true")
             c.add_argument("--no-copy", dest="copies", action="store_false")
             c.add_argument("--expect")
-        if name in ("approve", "result", "cancel", "feedback"):
+            c.add_argument("--checks", type=int)
+        if name in ("approve", "result", "cancel", "feedback", "reconcile"):
             c.add_argument("rid")
         if name == "approve":
             c.add_argument("proof")
@@ -512,10 +658,18 @@ def parser():
 async def cli(op, **data):
     if op == "team":
         return {"home": db.HOME, "projects": projects(), "quality": db.scores()}
+    if op == "reconcile":
+        import team_queue
+
+        return team_queue.reconcile(data["rid"])
     if op == "projects":
         return projects()
     if op == "project":
         name = project_name(data["name"])
+        if data["action"] not in ("add", "link"):
+            import team_move
+
+            return team_move.command(**data)
         if data["action"] == "link":
             if (
                 name in db.all_items("project")
@@ -524,7 +678,16 @@ async def cli(op, **data):
                 raise ValueError(
                     "Missing remote project or a conflicting local project"
                 )
+            old = db.get("link", name)
             db.put("link", name, data["host"])
+            if old and old != data["host"]:
+                with db.database() as con:
+                    con.execute(
+                        "DELETE FROM registry WHERE kind='route' AND data=?",
+                        (json.dumps(old),),
+                    )
+                if db.get("subscription", name):
+                    db.put("subscription", name, None)
         else:
             import team_git
 
@@ -535,6 +698,37 @@ async def cli(op, **data):
                 data["remote"],
                 data["branch"],
             )
+            if data["writer"]:
+                import team_exchange
+                import team_queue
+
+                writers = data["writer"]
+                if len(set(writers)) != len(writers) or len(writers) < 1:
+                    raise ValueError("Choose each enrolled writer once")
+                for writer in writers:
+                    access.ssh(writer)
+                parts = {}
+                for item in data["part_test"]:
+                    path, sep, command = item.partition("=")
+                    argv = shlex.split(command)
+                    if (
+                        not sep
+                        or path not in policy["paths"]
+                        or not argv
+                        or not argv[0]
+                    ):
+                        raise ValueError(
+                            "Use --part-test PATH=COMMAND for a registered file"
+                        )
+                    parts.setdefault(path, []).append(argv)
+                policy.update(
+                    writers=writers, parts=parts, exchange=team_exchange.endpoint(name)
+                )
+                team_exchange.check_base(
+                    team_queue.profile(name, team_git.snapshot(policy, "edit"))
+                )
+            elif data["part_test"]:
+                raise ValueError("Part checks need enrolled writers")
             team_git.snapshot(policy, "read")
             db.put("project", name, policy)
         return projects()
@@ -542,15 +736,46 @@ async def cli(op, **data):
         return await jobs(**data)
     if op == "fanout":
         return await preview(**data)
-    return await request(route(data["rid"]), op, **data)
+    return await request(await locate(data["rid"]), op, **data)
 
 
 def main():
     os.umask(0o077)
     command = sys.argv[1]
-    if command in ("_team", "_team-ui"):
+    if command in ("_team", "_team-ui", "_gate"):
         try:
-            data = json.load(sys.stdin)
+            data = json.loads(sys.stdin.buffer.read(1_048_577))
+            if command == "_gate":
+                peer = os.environ.get("QTREE_PEER")
+                if peer not in FLEET.clients or data.get("op") not in (
+                    "describe",
+                    "exists",
+                    "preview",
+                    "jobs",
+                    "result",
+                    "approve",
+                    "cancel",
+                    "feedback",
+                    "assignment",
+                    "profile",
+                    "start",
+                    "proposal",
+                    "pull",
+                    "heartbeat",
+                    "return",
+                ):
+                    raise ValueError("Unauthorized fleet operation")
+                if data["op"] == "assignment" and data["data"].get("origin") != peer:
+                    raise ValueError("Wrong sender")
+                if data["op"] in (
+                    "profile",
+                    "pull",
+                    "start",
+                    "heartbeat",
+                    "proposal",
+                    "return",
+                ):
+                    data["data"]["writer"] = peer
             response = (
                 asyncio.run(ui(data))
                 if command == "_team-ui"
@@ -562,6 +787,10 @@ def main():
         return
     args = vars(parser().parse_args())
     machine = args.pop("json")
+    if command == "writer":
+        import team_writer
+
+        return team_writer.command(argparse.Namespace(**args))
     if command == "service":
         return service(args["action"])
     if command == "mcp":

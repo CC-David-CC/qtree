@@ -1,6 +1,6 @@
 # Local SSH aliases only. Keep SSH addresses, keys and API credentials outside this file.
 # The destination alias must match the name returned by hostname on that machine.
-clients = ["surface16-1", "surface16-2", "surface13-8", "naked-builder", "monitor-left", "monitor-middle"]
+clients = ["surface16-1", "surface16-2", "surface13-8", "naked-builder"]
 
 # Optional relay for a client that can only reach another client through a third.
 [[relay]]

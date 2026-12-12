@@ -1,5 +1,7 @@
 # Project teams in qtree and Qcodex
 
+See [pull writers and moving a project home](WRITERS.md) for multi-host edits, enrollment and recovery.
+
 ## First question
 
 After a completed GPU turn, type `/fanout What are the three requirements?`
@@ -32,8 +34,7 @@ can prevent the CPU continuation altogether.
 The default lead is local Qwen. The default readers are the available CPU
 groups. Use a short question (up to 350 characters) on a saved turn. A
 fresh project brief can be longer. A branch is a short text check, with
-the current WebOS limit of 128 output tokens. The lead proposes three
-checks, collects independent findings and asks follow-up questions for
+the current WebOS limit of 128 output tokens. The lead proposes at least three checks by default. It collects independent findings and asks follow-up questions for
 conflicts or missing support. The controller stops on sufficient evidence,
 repeated checks or no new evidence. Agreement is weak evidence. Use tests,
 source citations or an exact known answer for consequential decisions.
@@ -162,8 +163,8 @@ qtree fanout --project demo --mode edit 'Correct the rounding error'
 Read-only is the default. An approved edit creates task branches and worktrees
 from the pinned commit, runs the checks in isolated copies with bubblewrap,
 and tests the integrated result again. Inspect the resulting commit on the
-home. The original checkout stays unchanged. Only an explicitly approved
-`--mode publish` run can push to the registered destination. It checks
+home. The original checkout stays unchanged. A distributed edit can send task commits to its private exchange. Only an explicitly approved
+`--mode publish` run can push to the registered publication destination. It checks
 the configured endpoint, destination tip, source cleanliness, ancestry,
 allowed files, conflicts, and required checks. A lease guards the approved
 remote commit against races. A changed base requires a new review.

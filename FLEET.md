@@ -45,7 +45,7 @@ offers to change future main replies for the current chat. GPU-to-GPU
 checkpoint import is outside this workflow.
 
 The current groups cover llm-49, llm-60 and r730 with CPU and GPU
-choices, plus monitor-middle with GPU only. Use live discovery for the
+choices. Use live discovery for the
 current list. Check [Qcodex controls](https://github.com/CC-David-CC/codex/blob/qcodex/worker-placement/qcodex/README.md)
 and the [WebOS API](https://github.com/CC-David-CC/WebOS/blob/webos/chat-cache/scripts/webos_inference/fleet.md)
 for commands, job limits and deployment details. [qtree shortcuts](USAGE.md)

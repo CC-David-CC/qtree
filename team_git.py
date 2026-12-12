@@ -245,44 +245,82 @@ def publish(s, sha):
 async def deliver(run):
     s = run.s["snapshot"]
     if "delivery" in run.w:
-        raise ValueError("Inspect existing delivery state before continuing")
-    originals = files(s)
-    commits = []
-    for i, (name, original) in enumerate(originals.items()):
-        text = await run.worker(
-            f"edit-{i}",
-            "edit",
-            run.s["gpu"],
-            "For this request "
-            + run.s["question"]
-            + " propose one exact replacement in "
-            + name
-            + '. Reply only JSON {"old":"unique original text","new":"replacement"} or {} if unchanged.\n'
-            + original,
-        )
-        change = json.loads(text)
-        if not change:
-            continue
-        old = change["old"]
-        if not old or original.count(old) != 1:
-            raise ValueError("Ambiguous replacement")
-        run.check()
-        sha = await asyncio.to_thread(
-            commit,
-            s,
-            run.rid,
-            run.folder / f"part-{i}",
-            name,
-            original.replace(old, change["new"]),
-        )
-        commits.append(sha)
-        run.w["commits"] = commits
-        run.save()
+        receipt = run.w["delivery"]
+        if receipt.get("checks") != "passed" or not receipt.get("commit"):
+            raise ValueError("Inspect existing delivery state before continuing")
+        if run.s["mode"] == "publish" and not receipt["published"]:
+            if destination(s) == (s["endpoint"], receipt["commit"]):
+                receipt["published"] = True
+            else:
+                raise ValueError(
+                    "Unconfirmed publication. Review the destination before retrying"
+                )
+        return
+    if s.get("writers"):
+        import team_exchange
+
+        commits = await team_exchange.deliver(run)
+    else:
+        originals = files(s)
+        commits = []
+        for i, (name, original) in enumerate(originals.items()):
+            text = await run.worker(
+                f"edit-{i}",
+                "edit",
+                run.s["gpu"],
+                "For this request "
+                + run.s["question"]
+                + " propose one exact replacement in "
+                + name
+                + '. Reply only JSON {"old":"unique original text","new":"replacement"} or {} if unchanged.\n'
+                + original,
+            )
+            change = json.loads(text)
+            if not change:
+                continue
+            old = change["old"]
+            if not old or original.count(old) != 1:
+                raise ValueError("Ambiguous replacement")
+            run.check()
+            sha = await asyncio.to_thread(
+                commit,
+                s,
+                run.rid,
+                run.folder / f"part-{i}",
+                name,
+                original.replace(old, change["new"]),
+            )
+            commits.append(sha)
+            run.w["commits"] = commits
+            run.save()
     if not commits:
         raise ValueError("No safe change proposed")
     run.check()
     sha = await asyncio.to_thread(combine, s, run.rid, run.folder / "combined", commits)
-    run.w["delivery"] = {"commit": sha, "checks": "passed", "published": False}
+    validate(s, run.s["mode"])
+    run.w["delivery"] = {
+        "commit": sha,
+        "checks": "passed",
+        "published": False,
+        "base": s["base"],
+        "commands": s["checks"],
+    }
+    changed = git(s["repo"], "diff", "--name-only", s["base"], sha).splitlines()
+    run.w["delivery"]["files"] = changed
+    run.w["assessment"] = {"answer": run.w.get("answer"), "basis": run.w.get("basis")}
+    run.w["answer"] = (
+        "Combined "
+        + str(len(commits))
+        + " tested commits into "
+        + sha
+        + ". Changed "
+        + ", ".join(changed)
+        + "."
+    )
+    run.w["basis"] = (
+        "Passed integration checks at " + sha + " · " + json.dumps(s["checks"])
+    )
+    run.w["verified"] = True
     run.save()
     if run.s["mode"] == "publish":
         run.check()

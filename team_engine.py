@@ -20,6 +20,10 @@ DEFAULTS = (
 QUEUED = {"waiting", "running", "generated", "held", "pending", "admitted"}
 
 
+class ScopeChanged(ValueError):
+    """The displayed approval no longer covers this operation."""
+
+
 class Pending(Exception):
     """An accepted job still needs a receipt."""
 
@@ -75,16 +79,15 @@ async def preview(
     source="cli",
     helpers=None,
     previous=None,
+    checks=None,
 ):
     question = safe_text(question)
     if lead not in ("local", "openai") or mode not in ("read", "edit", "publish"):
         raise ValueError("Invalid lead or operation")
     if excerpt:
         excerpt = safe_text(excerpt)
-    if helpers and (len(helpers) > 3 or len(question) + len(excerpt) > 15999):
-        raise ValueError(
-            "Choose up to three helpers and a brief with excerpt under 16,000 characters"
-        )
+    if helpers and len(question) + len(excerpt) > 15999:
+        raise ValueError("Choose a brief with excerpt under 16,000 characters")
     if lead == "openai" and not shutil.which("codex"):
         raise ValueError(
             "OpenAI needs Codex on this home. Choose local or a signed-in home."
@@ -100,10 +103,17 @@ async def preview(
     if project:
         import team_git
 
+        if db.get("frozen", project):
+            raise ValueError("Project frozen for relocation")
         policy = db.get("project", project)
         if not policy:
             raise ValueError("No such local project")
         snapshot = team_git.snapshot(policy, mode)
+        if snapshot.get("writers") and mode != "read":
+            import team_exchange
+            import team_queue
+
+            team_exchange.check_base(team_queue.profile(project, snapshot))
     elif mode != "read":
         raise ValueError("Register a project with checks and exact paths first")
     else:
@@ -113,6 +123,7 @@ async def preview(
         run = db.read(previous)
         if (
             lead != "local"
+            or run.get("archived")
             or run["state"] != "completed"
             or run["spec"]["lead"] != "local"
             or run["spec"].get("snapshot") != snapshot
@@ -145,8 +156,8 @@ async def preview(
         for k, v in groups.items()
         if k.endswith("-cpu") and v.get("jobs") and not v["maintenance"]
     )
-    if not 1 <= len(set(workers)) <= 3 or len(set(workers)) != len(workers):
-        raise ValueError("Choose one to three distinct CPU groups")
+    if not workers or len(set(workers)) != len(workers):
+        raise ValueError("Choose distinct CPU groups")
     prices = {gpu: groups[gpu]["cc_per_1000"]}
     plan = {}
     for target in workers:
@@ -155,7 +166,12 @@ async def preview(
             raise ValueError("Only CPU groups can continue saved checkpoints")
         prices[target] = g["cc_per_1000"]
         remote = g["host"] != groups[gpu]["host"]
-        entry = {"host": g["host"], "copy_cc": 0, "warm_cc": 0}
+        entry = {
+            "slots": max(1, g.get("slots", 1)),
+            "host": g["host"],
+            "copy_cc": 0,
+            "warm_cc": 0,
+        }
         quote = None
         if thread:
             try:
@@ -180,6 +196,14 @@ async def preview(
         if warm:
             entry["warm_cc"] = quote["branch"]["hold_cc"] if quote else None
         plan[target] = entry
+    if checks is None:
+        checks = max(3, len(workers))
+    if type(checks) != int or not 1 <= checks <= max(
+        3, sum(t["slots"] for t in plan.values())
+    ):
+        raise ValueError(
+            "Choose a positive check count within the available slots or default three"
+        )
     return db.create(
         {
             "home": db.HOME,
@@ -193,7 +217,9 @@ async def preview(
             "anchor": anchor,
             "lead": lead,
             "gpu": gpu,
+            "gpu_slots": groups[gpu].get("slots", 1),
             "workers": plan,
+            "checks": checks,
             "prices": prices,
             "warm": warm,
             "copies": copies,
@@ -248,6 +274,8 @@ class Run:
         self.rid, self.s, self.w = row["id"], row["spec"], row["work"]
         self.steps = self.w["steps"]
         self.locks = {}
+        self.budget = asyncio.Semaphore(4)
+        self.available = self.s.get("workers", {})
         self.folder = db.ROOT / self.rid
         self.folder.mkdir(exist_ok=True, mode=0o700)
 
@@ -371,8 +399,14 @@ class Run:
             self.folder, [fleet.QCODEX, "--thinking", "off", "--timeout", "930"]
         )
 
+    async def price(self, target):
+        group = usable(await api("groups"), target)
+        if group["cc_per_1000"] != self.s["prices"][target]:
+            raise ScopeChanged("Approved rate changed. Preview again.")
+
     async def brief(self, name, prompt):
         if name not in self.steps:
+            await self.price(self.s["gpu"])
             async with self.session() as client:
                 child = await fleet.branch(client, self.folder, self.s["gpu"])
                 job = self.intent(
@@ -411,6 +445,7 @@ class Run:
 
     async def seed(self, text):
         if "seed" not in self.steps:
+            await self.price(self.s["gpu"])
             async with self.session() as client:
                 child = await fleet.branch(client, self.folder, self.s["gpu"])
                 job = self.intent(
@@ -437,10 +472,13 @@ class Run:
                 raise ValueError("Source changed")
             if row["status"] == "quoted":
                 limit = row["transfer_cc"]
-                if not self.s["copies"] or (
-                    entry["copy_cc"] is not None and limit > entry["copy_cc"]
+                if (
+                    limit
+                    != (row.get("payload_bytes", limit * 1048576) + 1048575) // 1048576
+                    or not self.s["copies"]
+                    or (entry["copy_cc"] is not None and limit > entry["copy_cc"])
                 ):
-                    raise ValueError("Copy requires new approval")
+                    raise ScopeChanged("Copy requires new approval")
                 job = self.intent(
                     name,
                     role="copy",
@@ -471,13 +509,30 @@ class Run:
     async def worker(self, name, role, target, question, warm=False):
         # The reader may be restoring its prefix. Serialize siblings on one reader,
         # while distinct hosts continue in parallel.
-        async with self.locks.setdefault(target, asyncio.Lock()):
+        slots = self.available.get(target, {}).get("slots", 1)
+        if slots > 1 and not any(
+            j.get("target") == target
+            and j.get("kind") in ("cpu", "warm")
+            and j["state"] == "done"
+            for j in self.steps.values()
+        ):
+            async with self.locks.setdefault(("cold", target), asyncio.Lock()):
+                if not any(
+                    j.get("target") == target
+                    and j.get("kind") in ("cpu", "warm")
+                    and j["state"] == "done"
+                    for j in self.steps.values()
+                ):
+                    async with self.budget:
+                        return await self.branch(name, role, target, question, warm)
+        async with self.locks.setdefault(target, asyncio.Semaphore(slots)), self.budget:
             return await self.branch(name, role, target, question, warm)
 
     async def branch(self, name, role, target, question, warm=False):
         if name in self.steps:
             return await self.settle(self.steps[name])
         self.check()
+        await self.price(target)
         cpu = target.endswith("-cpu")
         prep, saved = None, 0
         if cpu:
@@ -489,7 +544,7 @@ class Run:
                 branch = quote["branch"]
                 limit = self.s["workers"][target]["warm_cc"]
                 if limit is not None and branch["hold_cc"] > limit:
-                    raise ValueError("Warm-up price changed")
+                    raise ScopeChanged("Warm-up price changed")
                 prep = branch["quote"], branch["hold_cc"]
         kind = "warm" if warm else "cpu" if cpu else "gpu"
         async with self.session() as client:
@@ -556,28 +611,49 @@ class Run:
 
     async def investigate(self):
         question = self.s["question"]
+        count = self.s.get("checks", 3)
+        roles = list(ROLES[:count]) + [f"independent-{i}" for i in range(3, count)]
         plan = await self.lead(
             "plan",
-            "Plan three independent CPU checks of the brief. Output only JSON "
+            f"Plan {count} independent CPU checks of the brief. Output only JSON "
             '{"checks":["extract facts","verify","find counterexamples"]}. '
             "Each instruction must be under 120 characters. Do not answer yet.",
             [],
         )
-        checks = parse_answer(plan).get("checks")
+        instructions = parse_answer(plan)
+        checks = instructions.get("checks") if isinstance(instructions, dict) else None
         if not (
             isinstance(checks, list)
-            and len(checks) == 3
+            and len(checks) == count
             and all(isinstance(v, str) and 0 < len(v) <= 120 for v in checks)
         ):
-            checks = DEFAULTS
-        if not self.w.get("assign"):
-            assigned = self.w["assign"] = {}
-            for role in ROLES:
-                assigned[role] = rank(self.s["workers"], role, set(assigned.values()))
-            self.save()
+            checks = [DEFAULTS[i % len(DEFAULTS)] for i in range(count)]
+        assigned = self.w.setdefault("assign", {})
+        loads = {name: 0 for name in self.available}
+        for role in roles:
+            prior = assigned.get(role)
+            if role in self.steps:
+                assigned[role] = self.steps[role]["target"]
+            elif prior not in self.available:
+                free = [
+                    name
+                    for name, g in self.available.items()
+                    if loads[name] < g.get("slots", 1)
+                ]
+                assigned[role] = rank(
+                    free or list(self.available),
+                    role,
+                    {name for name, n in loads.items() if n},
+                )
+            target = assigned[role]
+            if target in loads:
+                loads[target] += 1
+        self.save()
         tasks = []
-        for role, check in zip(ROLES, checks):
+        for role, check in zip(roles, checks):
             task = question if len(question) <= 350 else "Use the saved brief."
+            if self.s.get("snapshot") and self.s["mode"] != "read":
+                task = "Which exact original source lines require changing for the saved request? Quote them, with filenames. Do not edit or acknowledge."
             tasks.append(
                 self.worker(
                     role,
@@ -594,7 +670,7 @@ class Run:
         evidence = list(results)
         expected = self.s["expect"]
         if expected:
-            for role, answer in zip(ROLES, results):
+            for role, answer in zip(roles, results):
                 db.observe(
                     self.rid,
                     role,
@@ -615,6 +691,8 @@ class Run:
                 evidence,
             )
             item = parse_answer(review)
+            if not isinstance(item, dict):
+                item = {}
             answer = str(item.get("answer") or review).strip()
             basis = str(item.get("basis") or "").strip()
             follow = str(item.get("next") or "").strip()
@@ -635,6 +713,22 @@ class Run:
                     follow
                     or "Resolve discrepancies using the original facts. Cite the decisive evidence."
                 )
+            # Side readers cannot open files. The home can check the pinned bytes
+            # directly and its fixed tests validate edits independently.
+            if (
+                self.s.get("snapshot")
+                and self.s["lead"] == "local"
+                and basis
+                and not conflict(results)
+                and not expected
+            ):
+                break
+            if count >= max(len(roles), len(self.s["workers"])) and follow:
+                basis = (
+                    "Follow-up checks exhausted. Treat the answer as provisional. "
+                    + basis
+                )
+                break
             if not follow and basis:
                 break
             key = normalize(follow)
@@ -642,7 +736,7 @@ class Run:
                 basis = "No further distinct check available. " + basis
                 break
             seen.add(key)
-            target = list(self.s["workers"])[count % len(self.s["workers"])]
+            target = list(self.available)[count % len(self.available)]
             extra = await self.worker(
                 "check-" + str(count),
                 "challenge",
@@ -663,6 +757,15 @@ class Run:
         if conflict(evidence) and ("no new evidence" in basis or "No further" in basis):
             basis = "Conflicting findings remain. " + basis
         self.w.update(answer=answer, basis=basis, evidence=evidence)
+        if (
+            not expected
+            and self.s.get("mode") == "read"
+            and (not self.s.get("snapshot") or self.s["lead"] == "openai")
+        ):
+            self.w["unresolved"] = [
+                "No pinned source lines or exact check for this synthesis."
+            ]
+            self.w["verified"] = False
         if expected is not None:
             self.w["verified"] = answer == expected
             if not self.w["verified"]:
@@ -671,13 +774,35 @@ class Run:
 
     async def execute(self):
         self.check()
-        if self.w.get("answer") and self.w.get("verified") is False:
+        if (
+            self.s.get("expect")
+            and self.w.get("answer")
+            and self.w.get("verified") is False
+        ):
             raise ValueError("Exact check failed")
         s = self.s
         catalog = await api("groups")
+        self.available = {}
         for t, rates in s["prices"].items():
+            g = catalog.get(t, {})
+            if not g.get("jobs") or g.get("maintenance"):
+                if t in s.get("workers", {}) and not any(
+                    j["target"] == t and j["state"] == "submitted"
+                    for j in self.steps.values()
+                ):
+                    continue
+                raise ScopeChanged("Approved worker unavailable. Preview again.")
             if usable(catalog, t)["cc_per_1000"] != rates:
-                raise ValueError("Rates changed. Preview again.")
+                raise ScopeChanged("Rates changed. Preview again.")
+            if t in s.get("workers", {}):
+                entry = s["workers"][t]
+                if g["host"] != entry["host"]:
+                    raise ScopeChanged("Worker host changed. Preview again.")
+                self.available[t] = dict(
+                    entry, slots=min(entry.get("slots", 1), g.get("slots", 1))
+                )
+        if s.get("workers") and not self.available and not self.w.get("answer"):
+            raise ScopeChanged("No approved readers available. Preview again.")
         if s["mode"] == "assignment":
             self.w["answer"] = await self.brief("independent", s["question"])
             self.save("completed")
@@ -685,6 +810,15 @@ class Run:
         if s["snapshot"]:
             import team_git
 
+            policy = db.get("project", s["project"])
+            if (
+                not policy
+                or any(s["snapshot"].get(k) != v for k, v in policy.items())
+                or any(
+                    k not in policy for k in set(s["snapshot"]) - {"base", "endpoint"}
+                )
+            ):
+                raise ScopeChanged("Project registration changed. Preview again.")
             team_git.validate(s["snapshot"], s["mode"])
         self.parent, self.anchor = s["parent"], s["anchor"]
         if not self.parent:
@@ -693,12 +827,30 @@ class Run:
                 text += "\n" + team_git.material(s["snapshot"])
             self.parent, self.anchor = await self.seed(text)
         if not self.w.get("ready"):
-            for target, entry in s["workers"].items():
+            for target, entry in self.available.items():
                 await self.prepare(target, entry)
+            self.w["prepared"] = list(self.available)
             self.w["ready"] = True
             self.save()
+        self.available = {
+            k: v
+            for k, v in self.available.items()
+            if k in self.w.get("prepared", self.available)
+        }
+        if not self.available and not self.w.get("answer"):
+            raise ScopeChanged("No approved prepared reader is currently available")
         if not self.w.get("answer"):
             await self.investigate()
+        if (
+            s["mode"] == "read"
+            and s["snapshot"]
+            and s["lead"] == "local"
+            and not s["expect"]
+            and "claims" not in self.w
+        ):
+            import team_evidence
+
+            await team_evidence.cite(self)
         if s["mode"] != "read":
             if (
                 "Conflicting findings remain" in self.w["basis"]
@@ -778,6 +930,8 @@ async def openai(prompt):
 
 
 async def process(rid):
+    import team_exchange
+
     row = db.read(rid)
     if row["state"] not in db.ACTIVE:
         return
@@ -799,6 +953,11 @@ async def process(rid):
 
     try:
         await supervise()
+    except team_exchange.Waiting:
+        run.save()
+    except team_exchange.Uncertain as exc:
+        run.w["error"] = str(exc)
+        run.save("paused")
     except (Pending, fleet.ReceiptPending):
         run.save("settling")
     except Exception as exc:  # noqa: BLE001 - journal failures before leaving the executor.
@@ -813,5 +972,7 @@ async def process(rid):
                 except Exception as other:  # noqa: BLE001 - preserve each unresolved receipt.
                     if job["state"] == "submitted":
                         job["unconfirmed"] = str(other)[:200]
-        uncertain = any(j.get("unconfirmed") for j in run.steps.values())
+        uncertain = isinstance(exc, ScopeChanged) or any(
+            j.get("unconfirmed") for j in run.steps.values()
+        )
         run.save("paused" if uncertain else "cancelled" if run.stopped() else "failed")

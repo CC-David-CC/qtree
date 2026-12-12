@@ -37,6 +37,12 @@ def database():
           CREATE TABLE IF NOT EXISTS registry (kind, name, data, PRIMARY KEY(kind,name));
           CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created REAL, state TEXT,
               spec TEXT, proof TEXT, work TEXT, stop INTEGER DEFAULT 0);
+          CREATE TABLE IF NOT EXISTS archives (id TEXT PRIMARY KEY,project TEXT,data TEXT);
+          CREATE TABLE IF NOT EXISTS tasks (
+              run TEXT, part TEXT, project TEXT, created REAL, body TEXT, state TEXT,
+              writer TEXT, lease TEXT, until REAL, receipt TEXT, sha TEXT, error TEXT,
+              PRIMARY KEY(run,part));
+          CREATE INDEX IF NOT EXISTS tasks_poll ON tasks(project,state);
           CREATE TABLE IF NOT EXISTS observations (run, step, target, role, verdict,
               seconds REAL, cost INTEGER, PRIMARY KEY(run,step));
         """)
@@ -81,13 +87,28 @@ def create(spec, identity=None):
 def read(rid):
     with database() as db:
         r = db.execute("SELECT * FROM runs WHERE id=?", (rid,)).fetchone()
-    if not r:
-        raise ValueError("Unknown team run on " + HOME)
+        if not r:
+            saved = db.execute(
+                "SELECT data FROM archives WHERE id=?", (rid,)
+            ).fetchone()
+            if saved:
+                archived = json.loads(saved[0])
+                if digest(archived["spec"]) != archived["proof"]:
+                    raise ValueError("Archived scope changed")
+                return dict(archived, archived=True)
+            raise ValueError("Unknown team run on " + HOME)
+        receipts = db.execute(
+            "SELECT part,receipt FROM tasks WHERE run=? AND receipt IS NOT NULL", (rid,)
+        ).fetchall()
     data = dict(r)
     for key in ("spec", "work"):
         data[key] = json.loads(data[key])
     if digest(data["spec"]) != data["proof"] or data["spec"]["home"] != HOME:
         raise ValueError("Run policy or home has changed")
+    for receipt in receipts:
+        data["work"]["steps"]["writer-" + receipt["part"]] = dict(
+            json.loads(receipt["receipt"]), role="edit", kind="writer"
+        )
     data["cc"] = sum(j.get("cc", 0) for j in data["work"]["steps"].values())
     return data
 
@@ -117,14 +138,39 @@ def listing(active=False, thread=None, project=None):
                 "lead": spec["lead"],
             }
         )
-    return result if active else result[:50]
+    if active:
+        return result
+    if not thread:
+        with database() as con:
+            for item in con.execute("SELECT data FROM archives"):
+                r = json.loads(item[0])
+                if project and r["spec"]["project"] != project:
+                    continue
+                result.append(
+                    {
+                        "id": r["id"],
+                        "state": r["state"],
+                        "created": r["created"],
+                        "home": HOME,
+                        "project": r["spec"]["project"],
+                        "lead": r["spec"]["lead"],
+                        "archived": True,
+                    }
+                )
+    return sorted(result, key=lambda r: -r["created"])[:50]
 
 
 def approve(rid, proof):
     row = read(rid)
-    if row["proof"] != proof:
+    if row.get("archived") or row["proof"] != proof:
         raise ValueError("Review the exact scope before approval")
     with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute(
+            "SELECT 1 FROM registry WHERE kind='frozen' AND name=? AND data='true'",
+            (row["spec"].get("project"),),
+        ).fetchone():
+            raise ValueError("Project frozen for relocation")
         db.execute(
             "UPDATE runs SET state='queued' WHERE id=? AND proof=? AND state='preview' AND stop=0",
             (rid, proof),

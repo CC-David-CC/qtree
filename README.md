@@ -17,6 +17,9 @@ native Qcodex commands and optional OpenAI collaboration. After installing,
 run `qtree service install`. Use `/fanout QUESTION` after a GPU turn
 and open `/team` → **Team runs** to read the result.
 
+Use [pull writers and project moves](WRITERS.md) to enable `/fanout --edit`,
+verify a combined commit and move a project to another home.
+
 ## Try it
 
 On Linux with Python 3.11+, Git and a configured
