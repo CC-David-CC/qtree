@@ -4,6 +4,11 @@ base=$(dirname "$(readlink -f "$0")")
 export PATH="$HOME/.local/bin:$PATH"
 umask 077
 case "${1-}" in
+    codex) shift; exec codex -c "mcp_servers.qtree.command=\"$base/qtree\"" -c 'mcp_servers.qtree.args=["mcp"]' "$@" ;;
+    result) case "${2-}" in run-*|--json) exec python3 "$base/team.py" "$@" ;; esac
+            exec python3 "$base/portable.py" "$@" ;;
+    team|projects|project|fanout|approve|cancel|jobs|mcp|service|_team|_team-ui|feedback)
+        exec python3 "$base/team.py" "$@" ;;
     on) shift; exec python3 "$base/workspace.py" --on "$@" ;;
     cache) shift; exec python3 "$base/cache_status.py" "$@" ;;
     locate) shift; exec python3 "$base/location.py" "$@" ;;
@@ -11,6 +16,6 @@ case "${1-}" in
     quote) shift; exec python3 "$base/move_quote.py" "$@" ;;
     warm) shift; exec python3 "$base/warm.py" "$@" ;;
     review) shift; exec python3 "$base/review.py" "$@" ;;
-    send|jobs|result|receive|_assignment) exec python3 "$base/portable.py" "$@" ;;
+    send|receive|_assignment) exec python3 "$base/portable.py" "$@" ;;
     *) exec python3 "$base/workspace.py" "$@" ;;
 esac

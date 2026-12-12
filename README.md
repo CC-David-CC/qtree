@@ -10,6 +10,13 @@ question without reading the entire book again. Copying the save to a
 second machine takes time and credits. If you only have one question,
 the original GPU may still finish sooner.
 
+## Coordinate a team
+
+[Project teams and approvals](TEAMS.md) covers the Python controller,
+native Qcodex commands and optional OpenAI collaboration. After installing,
+run `qtree service install`. Use `/fanout QUESTION` after a GPU turn
+and open `/team` → **Team runs** to read the result.
+
 ## Try it
 
 On Linux with Python 3.11+, Git and a configured
@@ -30,7 +37,7 @@ CPU processes its instructions.
 
 The [user guide](USAGE.md) covers transfers, preparation, Git worktrees,
 remote assignments and recovery. [Fleet design](FLEET.md) explains
-ownership, planned native Qcodex controls and the limits of checkpoint
+ownership, native Qcodex controls and the limits of checkpoint
 reuse.
 
 ## Connect your own Surfaces

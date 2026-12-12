@@ -29,8 +29,13 @@ class Fleet:
         remote = 'exec "$HOME/.local/bin/qtree" ' + shlex.join(arguments)
         command = [*ssh, target, remote]
         relay = self.relays.get((origin, target))
-        if relay:
+        visited = {target,origin}
+        while relay:
+            if relay in visited:
+                raise ValueError("Loop in configured SSH routes")
+            visited.add(relay)
             command = [*ssh, relay, "exec " + shlex.join(command)]
+            relay = self.relays.get((origin, relay))
         return command
 
 

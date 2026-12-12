@@ -1,6 +1,6 @@
 # Local SSH aliases only. Keep SSH addresses, keys and API credentials outside this file.
 # The destination alias must match the name returned by hostname on that machine.
-clients = ["surface16-1", "surface16-2", "surface13-8"]
+clients = ["surface16-1", "surface16-2", "surface13-8", "naked-builder", "monitor-left", "monitor-middle"]
 
 # Optional relay for a client that can only reach another client through a third.
 [[relay]]
@@ -12,6 +12,17 @@ via = "surface16-2"
 source = "surface13-8"
 target = "surface16-1"
 via = "surface16-2"
+
+# Submitted jobs survive the client and relay disconnecting.
+[[relay]]
+source = "surface16-2"
+target = "naked-builder"
+via = "surface16-1"
+
+[[relay]]
+source = "surface13-8"
+target = "naked-builder"
+via = "surface16-1"
 
 # Compatible readers for the synthetic CUDA checkpoint, independent of service availability.
 [readers]

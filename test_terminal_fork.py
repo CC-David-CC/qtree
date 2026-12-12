@@ -93,9 +93,15 @@ class TerminalFork(IsolatedAsyncioTestCase):
                 (params["sandbox"], params["approvalPolicy"]), ("read-only", "never")
             )
             self.assertFalse(params["config"]["features.shell_tool"])
-            self.assertEqual(params.get("deferGoalContinuation", False), active)
+            self.assertTrue(params["deferGoalContinuation"])
             self.assertEqual(inject.args[0], "thread/inject_items")
             boundary = inject.args[1]["items"][1]["content"][0]["text"]
+            if active:
+                policy=inject.args[1]["items"][0]["content"][0]["text"]
+                self.assertTrue(policy.startswith("<side_conversation>"))
+                self.assertIn("No tools, agents, edits",policy)
+                self.assertTrue(boundary.startswith("Side conversation boundary.\n"))
+                self.assertLess(len(policy)+len(boundary),400)
             self.assertEqual(
                 boundary.endswith("QCodex read-only branch v1 anchor"), active
             )

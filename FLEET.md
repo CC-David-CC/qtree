@@ -20,7 +20,9 @@ Administration stays outside chat. Qcodex discovers the enabled groups
 through WebOS. Operators add a compatible group and tariff to the backend.
 Python programs can call the same API directly.
 
-## Try it in Qcodex 0.175.0
+## Try it in Qcodex 0.176.1
+
+For multi-machine investigations and project work, see [Project teams](TEAMS.md).
 
 1. After a GPU answer, open `/workers`. Select a group to see rates and choices.
 2. Ask `/btw --cpu --on r730 What was the batch code?`. When copying is
