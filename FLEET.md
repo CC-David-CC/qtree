@@ -96,3 +96,15 @@ disk. If you approve a copy to r730, the bytes travel through the WebOS
 coordinator to that worker. PostgreSQL records the delivery and price.
 A CPU on r730 can then reopen the saved work and answer a short question.
 Neither a Git push nor copying the conversation text moves the KV state.
+
+## What happens when the chat moves on
+
+In a live test the saved turn contained the code LILAC. We reserved that
+turn, changed the main chat's code to VIOLET, then started the CPU answer.
+The CPU returned LILAC, reused 7,239 tokens from disk and evaluated 829
+new tokens. The worker released its temporary protection afterward.
+
+In a separate test we disconnected the requesting client during generation.
+Looking up the job returned the expected answer and a 244 CC receipt.
+Cancelling another preparation left a 697 CC charge for work already
+performed. Check the final status before submitting another request.
