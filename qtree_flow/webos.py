@@ -24,7 +24,7 @@ def launcher():
     return q
 
 
-def discover(q):
+def discover(q, *, include_readers=False):
     import fleet_config
 
     # WebOS availability grants no placement rights. The launcher applies
@@ -39,19 +39,24 @@ def discover(q):
         if (
             g["host"] not in allowed
             or g["processor"] != "gpu"
+            and not (
+                include_readers
+                and g["processor"] == "cpu"
+                and g.get("continuation_only")
+            )
             or g["maintenance"]
             or not g.get("cc_per_1000")
             or not g["slots"]
         ):
             continue
-        if r["id"] != "qwen4-" + g["host"] + "-gpu":
+        if r["id"] != "qwen4-" + g["host"] + "-" + g["processor"]:
             raise ValueError("Discovery identity mismatch")
         workers.append(
             Worker(
                 r["id"],
                 g["slots"],
                 g["host"],
-                "gpu",
+                g["processor"],
                 r["id"],
                 ("webos",),
                 context=g["context_tokens"],
@@ -90,7 +95,7 @@ def ceiling(w, data):
     return 2400000
 
 
-def action(q):
+def action(q, *, parents=None):
     def result(call, data, reply):
         turn = UUID(call.id)
         thread = uuid5(turn, "thread")
@@ -128,9 +133,30 @@ def action(q):
             "X-WebOS-QCodex-Turn": call.id,
             "Idempotency-Key": "qtree-" + call.id,
         }
-        if call.worker not in discover(q):
+        pool = discover(q, include_readers=True) if parents else discover(q)
+        if call.worker not in pool:
             raise Refused("Worker no longer approved or its price changed")
         post = payload(call.worker, data)
+        if call.worker.processor == "cpu":
+            parent = (parents or {}).get(call.worker.id)
+            if not parent:
+                raise Refused("CPU work requires a pinned, prepared parent")
+            try:
+                offer = q.chat_cache(
+                    parent["thread"], "quote-cpu", target=call.worker.id
+                )
+            except RuntimeError:
+                raise Refused("Parent unavailable") from None
+            if (
+                any(offer[k] != parent[k] for k in ("quote", "turn", "thread"))
+                or offer["model"] != call.worker.id
+            ):
+                raise Refused("CPU parent changed")
+            headers["X-WebOS-QCodex-Fork-Parent"] = parent["thread"]
+            post["messages"][:0] = [
+                dict(role="user", content=parent["prompt"]),
+                dict(role="assistant", content=parent["answer"]),
+            ]
         post["webos_max_cc"] = call.ceiling
         call.mark(thread=str(thread), turn=call.id, request=digest(post))
         status, out = q.http_json(

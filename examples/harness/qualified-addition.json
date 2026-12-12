@@ -1,0 +1,285 @@
+{
+  "key": "addition@1",
+  "evidence": {
+    "abi": 1,
+    "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+    "development": {
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043",
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "metrics": {
+        "cases": 13,
+        "cc": 68,
+        "checkpoint_reuse": 0.0,
+        "completion": 0.615385,
+        "correctness": 1.0,
+        "evidence_coverage": 1.0,
+        "execution_ms": 505.173,
+        "failure_origins": {
+          "application": 1,
+          "infrastructure": 5,
+          "model": 4,
+          "prompt/format": 1
+        },
+        "false_acceptance": 0.0,
+        "false_rejection": 0.0,
+        "human_frequency": 0.230769,
+        "recovery_success": 1.0,
+        "reserved": 2,
+        "resource_utilization": 0.029879,
+        "retry_frequency": 0.615385,
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "cc": 16,
+            "checked": 10,
+            "valid": 2
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "cc": 20,
+            "checked": 10,
+            "valid": 7
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "cc": 16,
+            "checked": 8,
+            "valid": 6
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "cc": 16,
+            "checked": 8,
+            "valid": 6
+          }
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "wrong_verified": 0
+      },
+      "traces": "ee8f1ff3e682bb97eea0b1822cf4af059b4d197a8dd9ef9cad986afb79962930"
+    },
+    "limitations": "Only tested worker groups and published fixture cases",
+    "live": [
+      {
+        "calls": 2,
+        "cc": 30,
+        "elapsed_ms": 12359,
+        "inputs": "0a614abf666ec1c78b79d7e26dc6868f8c71678a4ad4fe1563407c4bce727985",
+        "modes": [
+          "cpu"
+        ],
+        "proof": "5fd0e6b33fb2476843e1bc85aaddaa5f2aebd12a1cf3aec498c3bdff028f1d6e",
+        "reused_tokens": 114,
+        "workers": [
+          "qwen4-llm-49-cpu"
+        ]
+      },
+      {
+        "calls": 2,
+        "cc": 136,
+        "elapsed_ms": 2225,
+        "inputs": "0a614abf666ec1c78b79d7e26dc6868f8c71678a4ad4fe1563407c4bce727985",
+        "modes": [
+          "gpu"
+        ],
+        "proof": "340ee370a9cb93bd09f7b800f7d2315bcdc63112f98c9ba15aaf36fc31ead51c",
+        "reused_tokens": 34,
+        "workers": [
+          "qwen4-llm-60-gpu"
+        ]
+      },
+      {
+        "calls": 2,
+        "cc": 33,
+        "elapsed_ms": 18132,
+        "inputs": "0a614abf666ec1c78b79d7e26dc6868f8c71678a4ad4fe1563407c4bce727985",
+        "modes": [
+          "multiple-cpu",
+          "multi-host"
+        ],
+        "proof": "da1e50fa8d5d6667e8c0d989c203376f452525a16dc89fdf398b028ac107bbf9",
+        "reused_tokens": 114,
+        "workers": [
+          "qwen4-llm-60-cpu",
+          "qwen4-r730-cpu"
+        ]
+      },
+      {
+        "calls": 2,
+        "cc": 99,
+        "elapsed_ms": 4658,
+        "inputs": "0a614abf666ec1c78b79d7e26dc6868f8c71678a4ad4fe1563407c4bce727985",
+        "modes": [
+          "multiple-gpu",
+          "multi-host"
+        ],
+        "proof": "cfb678dafa56e3080dc0c13643ed1444ee85da4b4c4c7118e797fa1f9ebbfc3b",
+        "reused_tokens": 0,
+        "workers": [
+          "qwen4-llm-49-gpu",
+          "qwen4-r730-gpu"
+        ]
+      },
+      {
+        "calls": 2,
+        "cc": 35,
+        "elapsed_ms": 5175,
+        "inputs": "0a614abf666ec1c78b79d7e26dc6868f8c71678a4ad4fe1563407c4bce727985",
+        "modes": [
+          "mixed",
+          "multi-host"
+        ],
+        "proof": "225c8ca11aa439166eb39ec20bf76bf483a90b301318c46d0a53fc6a4a9a3b03",
+        "reused_tokens": 91,
+        "workers": [
+          "qwen4-llm-49-gpu",
+          "qwen4-llm-60-cpu"
+        ]
+      },
+      {
+        "calls": 2,
+        "cc": 89,
+        "elapsed_ms": 2331,
+        "inputs": "930f2095fe7fa2937ececa26cacdc5d71a6769e9a7b85be40408fad80bf01c8a",
+        "modes": [
+          "gpu",
+          "recovery"
+        ],
+        "proof": "88234169abca2d1d2a21e1830c4ad21b3a952a961484d754e860772b72a0276c",
+        "reused_tokens": 34,
+        "workers": [
+          "qwen4-llm-49-gpu"
+        ]
+      }
+    ],
+    "policy": {
+      "maximum": {
+        "false_acceptance": 0,
+        "false_rejection": 0
+      },
+      "minimum": {
+        "correctness": 1,
+        "evidence_coverage": 1,
+        "recovery_success": 1
+      },
+      "require": [
+        "cpu",
+        "gpu",
+        "multiple-cpu",
+        "multiple-gpu",
+        "mixed",
+        "multi-host",
+        "recovery"
+      ]
+    },
+    "qualification": {
+      "dataset": "bfbfe5add1afcf744a48d6bbd70b5f608dc8d23f808bd1ed12f038e89f263613",
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "metrics": {
+        "cases": 13,
+        "cc": 68,
+        "checkpoint_reuse": 0.0,
+        "completion": 0.615385,
+        "correctness": 1.0,
+        "evidence_coverage": 1.0,
+        "execution_ms": 366.088,
+        "failure_origins": {
+          "application": 1,
+          "infrastructure": 5,
+          "model": 4,
+          "prompt/format": 1
+        },
+        "false_acceptance": 0.0,
+        "false_rejection": 0.0,
+        "human_frequency": 0.230769,
+        "recovery_success": 1.0,
+        "reserved": 2,
+        "resource_utilization": 0.030228,
+        "retry_frequency": 0.615385,
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "cc": 16,
+            "checked": 10,
+            "valid": 2
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "cc": 20,
+            "checked": 10,
+            "valid": 7
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "cc": 16,
+            "checked": 8,
+            "valid": 6
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "cc": 16,
+            "checked": 8,
+            "valid": 6
+          }
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "wrong_verified": 0
+      },
+      "traces": "3e3d6e8982e191aed516663e45f998d83557bc811c8bccb00a5832e4c76c512c"
+    },
+    "recipe": {
+      "abi": 1,
+      "category": "verify",
+      "execution": {
+        "agreement": 2,
+        "budget_cc": 3000,
+        "concurrency": 3,
+        "copies": 2,
+        "max_cc": 500,
+        "review": true,
+        "rounds": 2
+      },
+      "id": "addition",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "a": "integer",
+          "b": "integer"
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "type": "object"
+      },
+      "recovery": {
+        "conflict": "independent",
+        "failure": "reassign",
+        "format": "format",
+        "incorrect": "alternate",
+        "unavailable": "reassign"
+      },
+      "stages": [
+        {
+          "gates": {
+            "schema": "integer",
+            "sum": true
+          },
+          "template": "verify"
+        }
+      ],
+      "version": 1
+    }
+  },
+  "digest": "4aca91daa92e4352df4c35bb67ea78cbcf9f2cbe3adc6b134fdf5ccb9f000b22"
+}

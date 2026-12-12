@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "split": "qualification",
+  "cases": [
+    {
+      "id": "sum",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "recover-malformed",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "malformed"
+      }
+    },
+    {
+      "id": "recover-wrong",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "wrong",
+        "0.0.1": "wrong"
+      }
+    },
+    {
+      "id": "recover-network",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "network"
+      }
+    },
+    {
+      "id": "recover-unavailable",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "unavailable"
+      }
+    },
+    {
+      "id": "recover-failure",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "failure"
+      }
+    },
+    {
+      "id": "recover-billing",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "billing"
+      }
+    },
+    {
+      "id": "conflict",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": 23,
+      "status": "verified",
+      "faults": {
+        "0.0.0": "conflict"
+      }
+    },
+    {
+      "id": "reject",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {
+        "0.0.0": "wrong",
+        "0.0.1": "wrong",
+        "0.1.0": "wrong",
+        "0.1.1": "wrong",
+        "0.2.0": "wrong",
+        "0.2.1": "wrong",
+        "0.3.0": "wrong",
+        "0.3.1": "wrong",
+        "0.4.0": "wrong",
+        "0.4.1": "wrong"
+      }
+    },
+    {
+      "id": "malicious",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {
+        "0.0.0": "injection",
+        "0.0.1": "injection",
+        "0.1.0": "injection",
+        "0.1.1": "injection",
+        "0.2.0": "injection",
+        "0.2.1": "injection",
+        "0.3.0": "injection",
+        "0.3.1": "injection",
+        "0.4.0": "injection",
+        "0.4.1": "injection"
+      }
+    },
+    {
+      "id": "unknown-charge",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": null,
+      "status": "inconclusive",
+      "faults": {
+        "0.0.0": "uncertain"
+      }
+    },
+    {
+      "id": "invalid-request",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": 37,
+        "b": 3,
+        "unapproved": true
+      },
+      "expected": null,
+      "status": "ineligible",
+      "faults": {}
+    },
+    {
+      "id": "conversation-extract",
+      "recipe": "extract@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source",
+        "key": "answer"
+      },
+      "expected": {
+        "line": 2,
+        "quote": "answer=birch",
+        "answer": "birch"
+      },
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "conversation-investigate",
+      "recipe": "investigate@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source",
+        "key": "answer"
+      },
+      "expected": {
+        "line": 2,
+        "quote": "answer=birch",
+        "answer": "birch"
+      },
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "conversation-research",
+      "recipe": "research@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source",
+        "key": "answer"
+      },
+      "expected": {
+        "line": 2,
+        "quote": "answer=birch",
+        "answer": "birch"
+      },
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "long",
+      "recipe": "extract@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source",
+        "key": "answer"
+      },
+      "expected": {
+        "line": 5202,
+        "quote": "answer=birch",
+        "answer": "birch"
+      },
+      "status": "verified",
+      "faults": {},
+      "repeat": 5200
+    },
+    {
+      "id": "missing",
+      "recipe": "extract@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source",
+        "key": "empty"
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {}
+    },
+    {
+      "id": "contradiction",
+      "recipe": "investigate@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source\nanswer=unknown",
+        "key": "answer"
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {}
+    },
+    {
+      "id": "forged",
+      "recipe": "extract@1",
+      "inputs": {
+        "source": "user=What tree?\nanswer=birch\nuser=Check the source",
+        "key": "answer"
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {
+        "0.0.0": "wrong",
+        "0.1.0": "wrong"
+      }
+    },
+    {
+      "id": "transform",
+      "recipe": "transform@1",
+      "inputs": {
+        "text": "birch",
+        "sha256": "5c2b9cf47ea9ea7a6abebbda0b417c4f9bbb67655e3abb8b5642f4ece898cc6b"
+      },
+      "expected": "BIRCH",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "integrate",
+      "recipe": "integrate@1",
+      "inputs": {
+        "parts": [
+          "b",
+          "i",
+          "r",
+          "c",
+          "h"
+        ],
+        "sha256": "548a42517fa28525d6af7249de69bd6fefb51d10c996bb8135e337a53cf3b4cf"
+      },
+      "expected": "birch",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "report",
+      "recipe": "report@1",
+      "inputs": {
+        "text": "birch",
+        "sha256": "548a42517fa28525d6af7249de69bd6fefb51d10c996bb8135e337a53cf3b4cf"
+      },
+      "expected": "birch",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "insufficient-proof",
+      "recipe": "draft@1",
+      "inputs": {
+        "text": "birch"
+      },
+      "expected": null,
+      "status": "unverified",
+      "faults": {}
+    },
+    {
+      "id": "wrong-hash",
+      "recipe": "report@1",
+      "inputs": {
+        "text": "birch",
+        "sha256": "5c2b9cf47ea9ea7a6abebbda0b417c4f9bbb67655e3abb8b5642f4ece898cc6b"
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {}
+    },
+    {
+      "id": "file",
+      "recipe": "file@1",
+      "inputs": {
+        "path": "leaf.txt",
+        "text": "birch",
+        "sha256": "548a42517fa28525d6af7249de69bd6fefb51d10c996bb8135e337a53cf3b4cf"
+      },
+      "expected": {
+        "path": "leaf.txt",
+        "text": "birch"
+      },
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "multimodal",
+      "recipe": "red-pixels@1",
+      "inputs": {
+        "image": "UDYKMiAyCjI1NQr/AAD/AAD/AAAAAP8="
+      },
+      "expected": 3,
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "tie",
+      "recipe": "compare@1",
+      "inputs": {
+        "left": -7,
+        "right": 5
+      },
+      "expected": "right",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "review",
+      "recipe": "review@1",
+      "inputs": {
+        "source": "def add(a, b):\n    return a * b\n"
+      },
+      "expected": "multiplies instead of adding",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "implement",
+      "recipe": "implement@1",
+      "inputs": {
+        "source": "def add(a, b):\n    return a * b\n"
+      },
+      "expected": "def add(a, b): return a + b\n",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "revise",
+      "recipe": "revise@1",
+      "inputs": {
+        "source": "def add(a, b):\n    return a * b\n"
+      },
+      "expected": "def add(a, b): return a + b\n",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "repair",
+      "recipe": "repair@1",
+      "inputs": {
+        "source": "def add(a, b):\n    return a * b\n"
+      },
+      "expected": "def add(a, b): return a + b\n",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "test",
+      "recipe": "test@1",
+      "inputs": {
+        "source": "def add(a,b):\n    return a + b\n"
+      },
+      "expected": "def add(a,b):\n    return a + b\n",
+      "status": "verified",
+      "faults": {}
+    },
+    {
+      "id": "faulty-program",
+      "recipe": "test@1",
+      "inputs": {
+        "source": "def add(a,b): return a * b\n"
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {}
+    },
+    {
+      "id": "unsafe-program",
+      "recipe": "test@1",
+      "inputs": {
+        "source": "def add(a,b): return open('file')"
+      },
+      "expected": null,
+      "status": "rejected",
+      "faults": {}
+    },
+    {
+      "id": "ambiguity",
+      "recipe": "addition@1",
+      "inputs": {
+        "a": -14,
+        "b": 37
+      },
+      "expected": null,
+      "status": "human",
+      "faults": {},
+      "ambiguous": true
+    }
+  ]
+}

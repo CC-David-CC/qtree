@@ -4,6 +4,7 @@ base=$(dirname "$(readlink -f "$0")")
 export PATH="$HOME/.local/bin:$PATH"
 umask 077
 case "${1-}" in
+    harness) shift; exec python3 "$base/team_harness.py" "$@" ;;
     flow) shift; exec python3 "$base/team_workflows.py" "$@" ;;
     access) shift; exec python3 "$base/team_access.py" "$@" ;;
     codex) shift; exec codex -c "mcp_servers.qtree.command=\"$base/qtree\"" -c 'mcp_servers.qtree.args=["mcp"]' "$@" ;;

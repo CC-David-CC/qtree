@@ -10,6 +10,15 @@ question without reading the entire book again. Copying the save to a
 second machine takes time and credits. If you only have one question,
 the original GPU may still finish sooner.
 
+## Let software manage the work
+
+[Deterministic harness](HARNESS.md) · [Qualification results](HARNESS_RESULTS.md)
+
+Try `/fanout --harness {"category":"verify","inputs":{"a":6,"b":11}}`
+in Qcodex. Review the free Python run, approve it and look for **Verified
+answer 17**. The controller checks both replies itself. You can use the
+same recipe with explicitly selected WebOS workers.
+
 ## Run a workflow
 
 [Workflow guide](WORKFLOWS.md) · [Measured results](QUALIFICATION.md)

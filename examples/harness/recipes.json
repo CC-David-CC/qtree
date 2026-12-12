@@ -1,0 +1,795 @@
+[
+  {
+    "abi": 1,
+    "id": "extract",
+    "version": 1,
+    "category": "extract",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": "string",
+        "key": "string"
+      },
+      "required": [
+        "source",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "extract",
+        "gates": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "answer",
+              "line",
+              "quote"
+            ],
+            "properties": {
+              "answer": "string",
+              "line": "integer",
+              "quote": "string"
+            },
+            "additionalProperties": false
+          },
+          "citation": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "transform",
+    "version": 1,
+    "category": "transform",
+    "input": {
+      "type": "object",
+      "properties": {
+        "text": "string",
+        "sha256": "string"
+      },
+      "required": [
+        "text",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "transform",
+        "gates": {
+          "schema": "string",
+          "content": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "investigate",
+    "version": 1,
+    "category": "investigate",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": "string",
+        "key": "string"
+      },
+      "required": [
+        "source",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "investigate",
+        "gates": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "answer",
+              "line",
+              "quote"
+            ],
+            "properties": {
+              "answer": "string",
+              "line": "integer",
+              "quote": "string"
+            },
+            "additionalProperties": false
+          },
+          "citation": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 2,
+      "agreement": 2,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "addition",
+    "version": 1,
+    "category": "verify",
+    "input": {
+      "type": "object",
+      "properties": {
+        "a": "integer",
+        "b": "integer"
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "verify",
+        "gates": {
+          "schema": "integer",
+          "sum": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 2,
+      "agreement": 2,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "red-pixels",
+    "version": 1,
+    "category": "verify",
+    "input": {
+      "type": "object",
+      "properties": {
+        "image": "string"
+      },
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "verify",
+        "gates": {
+          "schema": "integer",
+          "pixel": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    },
+    "resources": {
+      "requires": [
+        "image"
+      ]
+    }
+  },
+  {
+    "abi": 1,
+    "id": "compare",
+    "version": 1,
+    "category": "compare",
+    "input": {
+      "type": "object",
+      "properties": {
+        "left": "integer",
+        "right": "integer"
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "compare",
+        "gates": {
+          "schema": "string",
+          "compare": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "review",
+    "version": 1,
+    "category": "review",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "def add(a, b): return a - b\n",
+            "def add(a, b): return a - b",
+            "def add(a, b):\n    return a * b\n"
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "review",
+        "gates": {
+          "schema": "string",
+          "defect": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "implement",
+    "version": 1,
+    "category": "implement",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "def add(a, b): return a - b\n",
+            "def add(a, b): return a - b",
+            "def add(a, b):\n    return a * b\n"
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "implement",
+        "gates": {
+          "schema": "string",
+          "code": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    },
+    "limitations": "Isolated add.py arithmetic fixture only"
+  },
+  {
+    "abi": 1,
+    "id": "test",
+    "version": 1,
+    "category": "test",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": "string"
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "test",
+        "gates": {
+          "schema": "string",
+          "code": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    },
+    "limitations": "Isolated add.py arithmetic fixture only"
+  },
+  {
+    "abi": 1,
+    "id": "revise",
+    "version": 1,
+    "category": "revise",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "def add(a, b): return a - b\n",
+            "def add(a, b): return a - b",
+            "def add(a, b):\n    return a * b\n"
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "revise",
+        "gates": {
+          "schema": "string",
+          "code": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    },
+    "limitations": "Isolated add.py arithmetic fixture only"
+  },
+  {
+    "abi": 1,
+    "id": "integrate",
+    "version": 1,
+    "category": "integrate",
+    "input": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": "string"
+        },
+        "sha256": "string"
+      },
+      "required": [
+        "parts",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "integrate",
+        "gates": {
+          "schema": "string",
+          "content": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "report",
+    "version": 1,
+    "category": "report",
+    "input": {
+      "type": "object",
+      "properties": {
+        "text": "string",
+        "sha256": "string"
+      },
+      "required": [
+        "text",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "report",
+        "gates": {
+          "schema": "string",
+          "content": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "repair",
+    "version": 1,
+    "category": "repair",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "def add(a, b): return a - b\n",
+            "def add(a, b): return a - b",
+            "def add(a, b):\n    return a * b\n"
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "implement",
+        "gates": {
+          "schema": "string",
+          "code": true
+        }
+      },
+      {
+        "template": "test",
+        "gates": {
+          "schema": "string",
+          "code": true
+        }
+      },
+      {
+        "template": "report",
+        "gates": {
+          "schema": "string",
+          "prior": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "research",
+    "version": 1,
+    "category": "research",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": "string",
+        "key": "string"
+      },
+      "required": [
+        "source",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "investigate",
+        "gates": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "answer",
+              "line",
+              "quote"
+            ],
+            "properties": {
+              "answer": "string",
+              "line": "integer",
+              "quote": "string"
+            },
+            "additionalProperties": false
+          },
+          "citation": true
+        }
+      },
+      {
+        "template": "verify",
+        "gates": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "answer",
+              "line",
+              "quote"
+            ],
+            "properties": {
+              "answer": "string",
+              "line": "integer",
+              "quote": "string"
+            },
+            "additionalProperties": false
+          },
+          "citation": true,
+          "prior": true
+        }
+      },
+      {
+        "template": "report",
+        "gates": {
+          "prior": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 2,
+      "agreement": 2,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "file",
+    "version": 1,
+    "category": "file",
+    "input": {
+      "type": "object",
+      "properties": {
+        "path": "string",
+        "text": "string",
+        "sha256": "string"
+      },
+      "required": [
+        "path",
+        "text",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "verify",
+        "gates": {
+          "file": true
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  },
+  {
+    "abi": 1,
+    "id": "draft",
+    "version": 1,
+    "category": "report",
+    "input": {
+      "type": "object",
+      "properties": {
+        "text": "string"
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "stages": [
+      {
+        "template": "report",
+        "gates": {
+          "schema": "string"
+        }
+      }
+    ],
+    "execution": {
+      "copies": 1,
+      "agreement": 1,
+      "concurrency": 3,
+      "max_cc": 500,
+      "budget_cc": 3000,
+      "rounds": 2,
+      "review": true
+    },
+    "recovery": {
+      "format": "format",
+      "incorrect": "alternate",
+      "conflict": "independent",
+      "unavailable": "reassign",
+      "failure": "reassign"
+    }
+  }
+]

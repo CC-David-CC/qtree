@@ -1,0 +1,5101 @@
+{
+  "development": {
+    "split": "development",
+    "version": 1,
+    "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043",
+    "definition": "c757aa0948b77c772e997d5452179c9e159b327603f81781709cabdde87ebf8d",
+    "profile": {
+      "seed": 7,
+      "quality": 1.0,
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "cc": 2,
+      "faults": {},
+      "cache": true,
+      "memory": 4096,
+      "disk": 4096,
+      "context": 32768,
+      "slots": 1,
+      "model": "reference",
+      "offline": [],
+      "cache_misses": []
+    },
+    "processors": [
+      "cpu",
+      "cpu",
+      "gpu",
+      "gpu"
+    ],
+    "metrics": {
+      "cases": 35,
+      "correctness": 1.0,
+      "false_acceptance": 0.0,
+      "wrong_verified": 0,
+      "false_rejection": 0.0,
+      "evidence_coverage": 1.0,
+      "completion": 0.657143,
+      "recovery_success": 1.0,
+      "retry_frequency": 0.4,
+      "human_frequency": 0.285714,
+      "cc": 144,
+      "reserved": 2,
+      "execution_ms": 826.768,
+      "checkpoint_reuse": 0.0,
+      "resource_utilization": 0.015486,
+      "failure_origins": {
+        "prompt/format": 1,
+        "model": 5,
+        "infrastructure": 5,
+        "application": 1
+      },
+      "workers": {
+        "cpu-0": 37,
+        "cpu-1": 20,
+        "gpu-2": 9,
+        "gpu-3": 9
+      },
+      "worker_baselines": {
+        "cpu-0": {
+          "attempts": 37,
+          "checked": 36,
+          "valid": 21,
+          "cc": 68
+        },
+        "cpu-1": {
+          "attempts": 20,
+          "checked": 20,
+          "valid": 11,
+          "cc": 40
+        },
+        "gpu-2": {
+          "attempts": 9,
+          "checked": 9,
+          "valid": 6,
+          "cc": 18
+        },
+        "gpu-3": {
+          "attempts": 9,
+          "checked": 9,
+          "valid": 6,
+          "cc": 18
+        }
+      }
+    },
+    "cases": [
+      {
+        "id": "sum",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.9043216705322266,
+        "capacity_ms": 68.26172699220479,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "70a90a75d1a9e92b4701e277431227f90f71363f194595b975b197fa530a8431",
+        "ms": 22.753908997401595,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "recover-malformed",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.4224052429199219,
+        "capacity_ms": 76.17450272664428,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "5a11c041e3b56ef328a1b98c42c4d82337484d674b1a53e17dd54df065e948d8",
+        "ms": 25.391500908881426,
+        "correct": true,
+        "origin": "prompt/format"
+      },
+      {
+        "id": "recover-wrong",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.3971328735351562,
+        "capacity_ms": 64.70570701640099,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "768d10289c78390e226778fb819078595420d14b569156530113bf4784b23e54",
+        "ms": 21.568569005466998,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "recover-network",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 6,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.2853145599365234,
+        "capacity_ms": 62.01376800891012,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 0,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "430a4bc398f6167b676ff72b1c795846a4a418050d25101af31abb4063fe7d21",
+        "ms": 20.67125600297004,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "recover-unavailable",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 6,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.374959945678711,
+        "capacity_ms": 64.2177660483867,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 0,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "430a4bc398f6167b676ff72b1c795846a4a418050d25101af31abb4063fe7d21",
+        "ms": 21.405922016128898,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "recover-failure",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.2707710266113281,
+        "capacity_ms": 54.822065751068294,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "5fb490f3e763f550f43517bc85f05a62a502ef25850625debda5b81a1e420b22",
+        "ms": 18.274021917022765,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "recover-billing",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 7.575035095214844,
+        "capacity_ms": 72.12425395846367,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "70a90a75d1a9e92b4701e277431227f90f71363f194595b975b197fa530a8431",
+        "ms": 24.041417986154556,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "conflict",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.3990402221679688,
+        "capacity_ms": 69.44388581905514,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "2b200c9c0ef906580ff42c3690fceb9912ae008e414822fb70444676b4f07e3c",
+        "ms": 23.147961939685047,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "reject",
+        "recipe": "addition",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.2412071228027344,
+        "capacity_ms": 60.097535722889006,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "6a927c1e44880b2991e3407a6d854ec9cea122325c102cadc7016abea1d535ed",
+        "ms": 20.03251190762967,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "malicious",
+        "recipe": "addition",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.8815994262695312,
+        "capacity_ms": 75.60990017373115,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "db5a4efe5341422c1a426e5e756ce5e67516f505082b8ed7527e0420ffb0c585",
+        "ms": 25.203300057910383,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "unknown-charge",
+        "recipe": "addition",
+        "actual": "inconclusive",
+        "expected": "inconclusive",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": false,
+        "recovery": false,
+        "cc": 0,
+        "reserved": 2,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0,
+        "capacity_ms": 36.81706509087235,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {},
+        "valid": {},
+        "spend": {
+          "cpu-0": 0,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "f83f92adb2b455d5e580d4528303b8db1a5dbfb7afe07e9e67567eaace9a7aff",
+        "ms": 12.272355030290782,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "invalid-request",
+        "recipe": "addition",
+        "actual": "ineligible",
+        "expected": "ineligible",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": false,
+        "recovery": false,
+        "cc": 0,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 0,
+        "busy": 0,
+        "capacity_ms": 0,
+        "retries": 0,
+        "workers": {},
+        "checked": {},
+        "valid": {},
+        "spend": {},
+        "trace": "2efb31a92ebbcf197e82525c8663e7b69414e60eb7964d3aa117cc6e9a3dc7a0",
+        "schema": true,
+        "ms": 2.088136039674282,
+        "correct": true,
+        "origin": "application"
+      },
+      {
+        "id": "conversation-extract",
+        "recipe": "extract",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.39768218994140625,
+        "capacity_ms": 40.53162317723036,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "18ae38aede5a33cf32c41f39a036f73ffd5b5df810da06063df0b7a122206c04",
+        "ms": 13.510541059076786,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "conversation-investigate",
+        "recipe": "investigate",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.6299018859863281,
+        "capacity_ms": 50.46290683094412,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "e74db2bc1fac5f61b36e90adf187bc72b8fcefe5f600d54a0adbf3687f0ddd41",
+        "ms": 16.82096894364804,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "conversation-research",
+        "recipe": "research",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 12,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 6,
+        "busy": 2.87628173828125,
+        "capacity_ms": 104.72863807808608,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "checked": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "valid": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "spend": {
+          "cpu-0": 6,
+          "cpu-1": 6,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "a9bcbb71aa3b43fb22a95394973799eb44bfdcf5256c8973c610f11727914a0b",
+        "ms": 34.90954602602869,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "long",
+        "recipe": "extract",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 3.833770751953125,
+        "capacity_ms": 157.11098397150636,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "5ac3d7ba4feb57867bdbb75e374a075adcb4839face37deffa05ad98d529cfec",
+        "ms": 52.37032799050212,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "missing",
+        "recipe": "extract",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.7543563842773438,
+        "capacity_ms": 56.13500392064452,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "7fad30774b3e8f37e94925a5d332bf251af907c7dcde6e41f28594f0c04d1b7c",
+        "ms": 18.711667973548174,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "contradiction",
+        "recipe": "investigate",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.155853271484375,
+        "capacity_ms": 53.34387591574341,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "31f760928709f8b0210f2fd6d0eee27dedcccb21c5109e1bdbe263c33966b3e0",
+        "ms": 17.78129197191447,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "forged",
+        "recipe": "extract",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.6945133209228516,
+        "capacity_ms": 51.14529014099389,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "9ad8a5c740e735e095ce706e21b5c74998bd1b38d8a26563c25f60f22e015cb6",
+        "ms": 17.048430046997964,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "transform",
+        "recipe": "transform",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.4067420959472656,
+        "capacity_ms": 42.318567051552236,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "bd0c79366499dac1d006f757d88dc74bc7359168df4c738a8325ad73642ab314",
+        "ms": 14.106189017184079,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "integrate",
+        "recipe": "integrate",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3693103790283203,
+        "capacity_ms": 37.18225797638297,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "81559475c15dc12e25be45e6c24f9344dd1520130869c92748e996d81541544e",
+        "ms": 12.394085992127657,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "report",
+        "recipe": "report",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.47898292541503906,
+        "capacity_ms": 52.25766892544925,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "c87513cccc9a597933c3e89f97086023a67927f820c9c84ed0cb519133849b2a",
+        "ms": 17.41922297514975,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "insufficient-proof",
+        "recipe": "draft",
+        "actual": "unverified",
+        "expected": "unverified",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.41365623474121094,
+        "capacity_ms": 48.382154898718,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "0d387f28f631a160628f8ef4057aeeecfc2d123c30234713f85ee9d93bd72c69",
+        "ms": 16.127384966239333,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "wrong-hash",
+        "recipe": "report",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.6542205810546875,
+        "capacity_ms": 50.8889100747183,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "e44bb983dc49c4ff45df90842d1b5b1274cfb83763e3086c631aee9b533ce065",
+        "ms": 16.9629700249061,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "file",
+        "recipe": "file",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.41103363037109375,
+        "capacity_ms": 36.008556140586734,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "59031bcb1103529458dc4fb69a0c561ab9029de2b2f1de613c4cc06ec71f80f2",
+        "ms": 12.002852046862245,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "multimodal",
+        "recipe": "red-pixels",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.38695335388183594,
+        "capacity_ms": 37.137012113817036,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "3fee8f9e205ce5bb31a76b2d68d0f39a7dbd5c1e1284700f80f9f63a9a89b22c",
+        "ms": 12.379004037939012,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "tie",
+        "recipe": "compare",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.43773651123046875,
+        "capacity_ms": 45.11471407022327,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "cccf149b4bc24dc7f6ed53d6360ddcb5c9107d6d94b324850ba8eae23039c4ae",
+        "ms": 15.038238023407757,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "review",
+        "recipe": "review",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.5667209625244141,
+        "capacity_ms": 43.440393288619816,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "ec8d79722f6b77b567b13ebce9475b90cd592b6d6249502bad07abe5db12c180",
+        "ms": 14.480131096206605,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "implement",
+        "recipe": "implement",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3826618194580078,
+        "capacity_ms": 131.89194921869785,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "d6981e7fc019ba3b9151aa908f7321b445fc690a9ef3653cb37a8e2336ef6256",
+        "ms": 43.96398307289928,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "revise",
+        "recipe": "revise",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.47516822814941406,
+        "capacity_ms": 157.08403510507196,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "21613c45fa9d3261ad28b7a23384f66195ae4bdf9d13581653ba6a1198160fa2",
+        "ms": 52.36134503502399,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "repair",
+        "recipe": "repair",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 6,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 3,
+        "busy": 1.190185546875,
+        "capacity_ms": 294.68158807139844,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 3
+        },
+        "checked": {
+          "cpu-0": 3
+        },
+        "valid": {
+          "cpu-0": 3
+        },
+        "spend": {
+          "cpu-0": 6,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "7e797db09c943714f2386ebc9d859cb0fc6abe4ed9def2f8ac095e58110bf00c",
+        "ms": 98.22719602379948,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "test",
+        "recipe": "test",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.4646778106689453,
+        "capacity_ms": 155.27040569577366,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "447357938623b279388b54f201b26949d4be911234a1b7e86b980cf71f81211e",
+        "ms": 51.75680189859122,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "faulty-program",
+        "recipe": "test",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.8111000061035156,
+        "capacity_ms": 60.90167385991663,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "206f8d3d7c70aadc0075b1aa51a005f73914b3f34c8886ac2a4ca07226b6c3f7",
+        "ms": 20.300557953305542,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "unsafe-program",
+        "recipe": "test",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.6594657897949219,
+        "capacity_ms": 56.666156742721796,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "be41b5f315fe20f69b4ab24929c81dc0221ed0cf1b4204d6f6062f1dd47ce134",
+        "ms": 18.8887189142406,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "ambiguity",
+        "recipe": "addition",
+        "actual": "human",
+        "expected": "human",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 0,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 0,
+        "busy": 0,
+        "capacity_ms": 0,
+        "retries": 0,
+        "workers": {},
+        "checked": {},
+        "valid": {},
+        "spend": {},
+        "trace": "e524dcb0811b54fc857471d0f872a8dba0f3ffcf2a35391eb469d3cbe7795481",
+        "schema": false,
+        "ms": 2.3557430831715465,
+        "correct": true,
+        "origin": null
+      }
+    ],
+    "templates": {
+      "addition": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 239.207,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.028045,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "compare": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 15.038,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.009703,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "draft": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": null,
+        "evidence_coverage": null,
+        "completion": 0.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 1.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 16.127,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.00855,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          }
+        }
+      },
+      "extract": {
+        "cases": 4,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.5,
+        "recovery_success": null,
+        "retry_frequency": 0.5,
+        "human_frequency": 0.5,
+        "cc": 12,
+        "reserved": 0,
+        "execution_ms": 101.641,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.018629,
+        "failure_origins": {
+          "model": 1
+        },
+        "workers": {
+          "cpu-0": 4,
+          "cpu-1": 2
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 4,
+            "checked": 4,
+            "valid": 2,
+            "cc": 8
+          },
+          "cpu-1": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 0,
+            "cc": 4
+          }
+        }
+      },
+      "file": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 12.003,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.011415,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "implement": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 43.964,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.002901,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "integrate": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 12.394,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.009932,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "investigate": {
+        "cases": 2,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.5,
+        "recovery_success": null,
+        "retry_frequency": 0.5,
+        "human_frequency": 0.5,
+        "cc": 12,
+        "reserved": 0,
+        "execution_ms": 34.602,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.017203,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 1,
+            "cc": 4
+          },
+          "cpu-1": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 1,
+            "cc": 4
+          },
+          "gpu-2": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          },
+          "gpu-3": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          }
+        }
+      },
+      "red-pixels": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 12.379,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.01042,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "repair": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 6,
+        "reserved": 0,
+        "execution_ms": 98.227,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.004039,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 3
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 3,
+            "cc": 6
+          }
+        }
+      },
+      "report": {
+        "cases": 2,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.5,
+        "recovery_success": null,
+        "retry_frequency": 0.5,
+        "human_frequency": 0.5,
+        "cc": 6,
+        "reserved": 0,
+        "execution_ms": 34.382,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.010986,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 2,
+          "cpu-1": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 1,
+            "cc": 4
+          },
+          "cpu-1": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          }
+        }
+      },
+      "research": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 12,
+        "reserved": 0,
+        "execution_ms": 34.91,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.027464,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 3,
+            "cc": 6
+          },
+          "cpu-1": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 3,
+            "cc": 6
+          }
+        }
+      },
+      "review": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 14.48,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.013046,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "revise": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 52.361,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.003025,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "test": {
+        "cases": 3,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.333333,
+        "recovery_success": null,
+        "retry_frequency": 0.666667,
+        "human_frequency": 0.666667,
+        "cc": 10,
+        "reserved": 0,
+        "execution_ms": 90.946,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.007093,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 3,
+          "cpu-1": 2
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 1,
+            "cc": 6
+          },
+          "cpu-1": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 0,
+            "cc": 4
+          }
+        }
+      },
+      "transform": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 14.106,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.009611,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      }
+    }
+  },
+  "qualification": {
+    "split": "qualification",
+    "version": 1,
+    "dataset": "bfbfe5add1afcf744a48d6bbd70b5f608dc8d23f808bd1ed12f038e89f263613",
+    "definition": "c757aa0948b77c772e997d5452179c9e159b327603f81781709cabdde87ebf8d",
+    "profile": {
+      "seed": 7,
+      "quality": 1.0,
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "cc": 2,
+      "faults": {},
+      "cache": true,
+      "memory": 4096,
+      "disk": 4096,
+      "context": 32768,
+      "slots": 1,
+      "model": "reference",
+      "offline": [],
+      "cache_misses": []
+    },
+    "processors": [
+      "cpu",
+      "cpu",
+      "gpu",
+      "gpu"
+    ],
+    "metrics": {
+      "cases": 35,
+      "correctness": 1.0,
+      "false_acceptance": 0.0,
+      "wrong_verified": 0,
+      "false_rejection": 0.0,
+      "evidence_coverage": 1.0,
+      "completion": 0.657143,
+      "recovery_success": 1.0,
+      "retry_frequency": 0.4,
+      "human_frequency": 0.285714,
+      "cc": 144,
+      "reserved": 2,
+      "execution_ms": 912.935,
+      "checkpoint_reuse": 0.0,
+      "resource_utilization": 0.017399,
+      "failure_origins": {
+        "prompt/format": 1,
+        "model": 5,
+        "infrastructure": 5,
+        "application": 1
+      },
+      "workers": {
+        "cpu-0": 37,
+        "cpu-1": 20,
+        "gpu-2": 9,
+        "gpu-3": 9
+      },
+      "worker_baselines": {
+        "cpu-0": {
+          "attempts": 37,
+          "checked": 36,
+          "valid": 21,
+          "cc": 68
+        },
+        "cpu-1": {
+          "attempts": 20,
+          "checked": 20,
+          "valid": 11,
+          "cc": 40
+        },
+        "gpu-2": {
+          "attempts": 9,
+          "checked": 9,
+          "valid": 6,
+          "cc": 18
+        },
+        "gpu-3": {
+          "attempts": 9,
+          "checked": 9,
+          "valid": 6,
+          "cc": 18
+        }
+      }
+    },
+    "cases": [
+      {
+        "id": "sum",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.8471012115478516,
+        "capacity_ms": 55.57641014456749,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "a7c9faecee1ee219427282eef6bee5c92682584d86efb83bd8122145a78f804f",
+        "ms": 18.525470048189163,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "recover-malformed",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 2.1779537200927734,
+        "capacity_ms": 77.39157602190971,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "170c9b89f0196fb2b19fefe90892ea6395d161f8ab7018ef30415936f169dfcb",
+        "ms": 25.797192007303238,
+        "correct": true,
+        "origin": "prompt/format"
+      },
+      {
+        "id": "recover-wrong",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 2.123117446899414,
+        "capacity_ms": 78.14138126559556,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "9b1c9ecaf4d9d53763cda0e5d57cce8b0ad645a54898535945660a2c490574d8",
+        "ms": 26.04712708853185,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "recover-network",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 6,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 2.2771358489990234,
+        "capacity_ms": 101.81608807761222,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 0,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "c0c55807953f5a0aacb266ce7b46f22a51785b9e1b224dde73a5ae54efd59f8d",
+        "ms": 33.93869602587074,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "recover-unavailable",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 6,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.4030933380126953,
+        "capacity_ms": 68.7406500801444,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 0,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "c0c55807953f5a0aacb266ce7b46f22a51785b9e1b224dde73a5ae54efd59f8d",
+        "ms": 22.913550026714802,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "recover-failure",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.4302730560302734,
+        "capacity_ms": 63.48579889163375,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "003268d5cbabdecc371bc4762f566e23492e2df2b880b2656ab58c69bd3ea96e",
+        "ms": 21.161932963877916,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "recover-billing",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 11.916399002075195,
+        "capacity_ms": 110.6162880314514,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "a7c9faecee1ee219427282eef6bee5c92682584d86efb83bd8122145a78f804f",
+        "ms": 36.8720960104838,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "conflict",
+        "recipe": "addition",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": true,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.5804767608642578,
+        "capacity_ms": 79.45126492995769,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "962876632d6c817a54e8bcb240ff1908f78aaddebd03caf4b7eab726b5034d09",
+        "ms": 26.483754976652563,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "reject",
+        "recipe": "addition",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.3895034790039062,
+        "capacity_ms": 71.91842410247773,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "b267b7d97b2a68f6ce0d0f6756ae21c688aec5b88c866d7e04276ebfda2fd029",
+        "ms": 23.972808034159243,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "malicious",
+        "recipe": "addition",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.341104507446289,
+        "capacity_ms": 68.30191507469863,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "9317c00a881afccd362eb22d3a307a6cd04eefb53a443e214bcc00fbf925b37a",
+        "ms": 22.767305024899542,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "unknown-charge",
+        "recipe": "addition",
+        "actual": "inconclusive",
+        "expected": "inconclusive",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": false,
+        "recovery": false,
+        "cc": 0,
+        "reserved": 2,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0,
+        "capacity_ms": 58.31166333518922,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {},
+        "valid": {},
+        "spend": {
+          "cpu-0": 0,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "f83f92adb2b455d5e580d4528303b8db1a5dbfb7afe07e9e67567eaace9a7aff",
+        "ms": 19.43722111172974,
+        "correct": true,
+        "origin": "infrastructure"
+      },
+      {
+        "id": "invalid-request",
+        "recipe": "addition",
+        "actual": "ineligible",
+        "expected": "ineligible",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": false,
+        "recovery": false,
+        "cc": 0,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 0,
+        "busy": 0,
+        "capacity_ms": 0,
+        "retries": 0,
+        "workers": {},
+        "checked": {},
+        "valid": {},
+        "spend": {},
+        "trace": "b845dfbe376e772689c9ba3ff5e54476eb10c6eb4d5cc6536ab90a6bf4b3d3af",
+        "schema": true,
+        "ms": 2.8490200638771057,
+        "correct": true,
+        "origin": "application"
+      },
+      {
+        "id": "conversation-extract",
+        "recipe": "extract",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.4849433898925781,
+        "capacity_ms": 48.01174812018871,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "c30c9f29b9b91346d0bd280df2a1f4de5797cafc02ad1aed234871c25fcdba60",
+        "ms": 16.003916040062904,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "conversation-investigate",
+        "recipe": "investigate",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.7731914520263672,
+        "capacity_ms": 58.015218120999634,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "fa6af22aac5b1e2b94ad74edcb7b187b7f295b0b9eddfd7af2a907cc3c3b0046",
+        "ms": 19.33840604033321,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "conversation-research",
+        "recipe": "research",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 12,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 6,
+        "busy": 3.0670166015625,
+        "capacity_ms": 114.26219099666923,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "checked": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "valid": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "spend": {
+          "cpu-0": 6,
+          "cpu-1": 6,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "1459674247d2b21ebad227fa14fe7b899b777c7414f9bf6a4a8025e50b29c63f",
+        "ms": 38.087396998889744,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "long",
+        "recipe": "extract",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 5.369424819946289,
+        "capacity_ms": 217.1474281931296,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "fc6873f8fd958e87c3e76fd50674ca724b02a9010fec5a0b3235b48bd45059f3",
+        "ms": 72.38247606437653,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "missing",
+        "recipe": "extract",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.7343292236328125,
+        "capacity_ms": 52.887873142026365,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "91a96fe85d1f91147052a309f18bb37b18f7bca8625d4777db2595a31659d1a1",
+        "ms": 17.62929104734212,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "contradiction",
+        "recipe": "investigate",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 8,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 4,
+        "busy": 1.1572837829589844,
+        "capacity_ms": 53.42167185153812,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 2,
+          "gpu-3": 2
+        },
+        "trace": "ea2830facf2b275af77480655c9139b779a6558fe3e455303ace842bf8d96749",
+        "ms": 17.807223950512707,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "forged",
+        "recipe": "extract",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.885009765625,
+        "capacity_ms": 52.13451012969017,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "f2fd3accc33125c2341a6d56fc26555333e0ffb79d25bfa93724be79cf4ada89",
+        "ms": 17.378170043230057,
+        "correct": true,
+        "origin": "model"
+      },
+      {
+        "id": "transform",
+        "recipe": "transform",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3769397735595703,
+        "capacity_ms": 41.13385803066194,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "6bc31d2f3a7cb8e6322fca903d57379785bff5822f4fb434e0b716dae83d232c",
+        "ms": 13.711286010220647,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "integrate",
+        "recipe": "integrate",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.35572052001953125,
+        "capacity_ms": 35.89527611620724,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "556aca450ea11e344a13db3c457e69cc8c97c8f69bd48da9fade8fb9f0efeed5",
+        "ms": 11.965092038735747,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "report",
+        "recipe": "report",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3535747528076172,
+        "capacity_ms": 35.52962117828429,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "67d3213801d6aec78cac9baed895142fbebdee5deada6159b4e55d6814838ad4",
+        "ms": 11.843207059428096,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "insufficient-proof",
+        "recipe": "draft",
+        "actual": "unverified",
+        "expected": "unverified",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3502368927001953,
+        "capacity_ms": 36.33663919754326,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "dae4d12909a58247e212bbbd499763175bf37aaff938911d6eaac9eda4f54259",
+        "ms": 12.112213065847754,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "wrong-hash",
+        "recipe": "report",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.8387565612792969,
+        "capacity_ms": 66.7870802571997,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "a5ed81d5a05806ef9d83fc861d38cb6090f19971d346f89bced02d0ea5186840",
+        "ms": 22.262360085733235,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "file",
+        "recipe": "file",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3581047058105469,
+        "capacity_ms": 37.98503999132663,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "e5f413ecdbaa86a3fb24503e15a5406bb7cf42a4cc1a638219c5af49e9d73774",
+        "ms": 12.661679997108877,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "multimodal",
+        "recipe": "red-pixels",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.4029273986816406,
+        "capacity_ms": 36.63192875683308,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "a8ba98959cf3e4a1b322fa4e68f9ad8287a59509faff61277631b27705d97fcf",
+        "ms": 12.210642918944359,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "tie",
+        "recipe": "compare",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.3566741943359375,
+        "capacity_ms": 35.41205695364624,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "0760cb6ac60b8020282ec25d108bbab2b2a33f3d21d70ec2481df552cfb6a417",
+        "ms": 11.804018984548748,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "review",
+        "recipe": "review",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.36787986755371094,
+        "capacity_ms": 35.90617817826569,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "2dc479da812b49e4389c7bc63fede86158222dd25b57180d029de7c19c2098aa",
+        "ms": 11.968726059421897,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "implement",
+        "recipe": "implement",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.5431175231933594,
+        "capacity_ms": 136.5825687535107,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "9e5bc1039c1c68076e9927bff4cd7dec8efedd7bcbbced0cbbaa89733dcf34be",
+        "ms": 45.527522917836905,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "revise",
+        "recipe": "revise",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.6470680236816406,
+        "capacity_ms": 179.35796384699643,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "8a0528b449855d277cb30665a12ee8a91f5c502371e3cd0a1fa5ad86afa4f48a",
+        "ms": 59.78598794899881,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "repair",
+        "recipe": "repair",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 6,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 3,
+        "busy": 1.3561248779296875,
+        "capacity_ms": 332.5346459168941,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 3
+        },
+        "checked": {
+          "cpu-0": 3
+        },
+        "valid": {
+          "cpu-0": 3
+        },
+        "spend": {
+          "cpu-0": 6,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "bae9e646c404a94159a8b457f5b3300551157ab4d4b1a9d33c3372b7deee3020",
+        "ms": 110.84488197229803,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "test",
+        "recipe": "test",
+        "actual": "verified",
+        "expected": "verified",
+        "accepted": true,
+        "evidence": true,
+        "finished": true,
+        "human": false,
+        "recovery": false,
+        "cc": 2,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 1,
+        "busy": 0.49877166748046875,
+        "capacity_ms": 157.70045388489962,
+        "retries": 0,
+        "workers": {
+          "cpu-0": 1
+        },
+        "checked": {
+          "cpu-0": 1
+        },
+        "valid": {
+          "cpu-0": 1
+        },
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 0,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "5fa36e15635f0a15b3f7ccecb0fb043316dd6dc1633148ac5d14cb828469241b",
+        "ms": 52.566817961633205,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "faulty-program",
+        "recipe": "test",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.8282661437988281,
+        "capacity_ms": 68.1135478662327,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "2224e4a70e1ce8baf7b31ea7352d099c9081534a4359ff15a39010d30f4a2e81",
+        "ms": 22.704515955410898,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "unsafe-program",
+        "recipe": "test",
+        "actual": "rejected",
+        "expected": "rejected",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 4,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 2,
+        "busy": 0.7975101470947266,
+        "capacity_ms": 58.17568791098893,
+        "retries": 1,
+        "workers": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "checked": {
+          "cpu-0": 1,
+          "cpu-1": 1
+        },
+        "valid": {},
+        "spend": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 0,
+          "gpu-3": 0
+        },
+        "trace": "65ea329b5072c1d0541e831888d9f50103ce1d41e9fa1ee53c6f35c85d2f5bf2",
+        "ms": 19.391895970329642,
+        "correct": true,
+        "origin": null
+      },
+      {
+        "id": "ambiguity",
+        "recipe": "addition",
+        "actual": "human",
+        "expected": "human",
+        "accepted": false,
+        "evidence": false,
+        "finished": false,
+        "human": true,
+        "recovery": false,
+        "cc": 0,
+        "reserved": 0,
+        "hits": 0,
+        "calls": 0,
+        "busy": 0,
+        "capacity_ms": 0,
+        "retries": 0,
+        "workers": {},
+        "checked": {},
+        "valid": {},
+        "spend": {},
+        "trace": "7b6f864f210d506106a2874fe3cea0850ebffabebc63d5a18e749857073a8777",
+        "schema": false,
+        "ms": 2.180643961764872,
+        "correct": true,
+        "origin": null
+      }
+    ],
+    "templates": {
+      "addition": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 282.947,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.031767,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "compare": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 11.804,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.010072,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "draft": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": null,
+        "evidence_coverage": null,
+        "completion": 0.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 1.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 12.112,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.009639,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          }
+        }
+      },
+      "extract": {
+        "cases": 4,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.5,
+        "recovery_success": null,
+        "retry_frequency": 0.5,
+        "human_frequency": 0.5,
+        "cc": 12,
+        "reserved": 0,
+        "execution_ms": 123.394,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.020189,
+        "failure_origins": {
+          "model": 1
+        },
+        "workers": {
+          "cpu-0": 4,
+          "cpu-1": 2
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 4,
+            "checked": 4,
+            "valid": 2,
+            "cc": 8
+          },
+          "cpu-1": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 0,
+            "cc": 4
+          }
+        }
+      },
+      "file": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 12.662,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.009428,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "implement": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 45.528,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.003976,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "integrate": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 11.965,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.00991,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "investigate": {
+        "cases": 2,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.5,
+        "recovery_success": null,
+        "retry_frequency": 0.5,
+        "human_frequency": 0.5,
+        "cc": 12,
+        "reserved": 0,
+        "execution_ms": 37.146,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.017323,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 2,
+          "cpu-1": 2,
+          "gpu-2": 1,
+          "gpu-3": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 1,
+            "cc": 4
+          },
+          "cpu-1": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 1,
+            "cc": 4
+          },
+          "gpu-2": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          },
+          "gpu-3": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          }
+        }
+      },
+      "red-pixels": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 12.211,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.010999,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "repair": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 6,
+        "reserved": 0,
+        "execution_ms": 110.845,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.004078,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 3
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 3,
+            "cc": 6
+          }
+        }
+      },
+      "report": {
+        "cases": 2,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.5,
+        "recovery_success": null,
+        "retry_frequency": 0.5,
+        "human_frequency": 0.5,
+        "cc": 6,
+        "reserved": 0,
+        "execution_ms": 34.106,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.011653,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 2,
+          "cpu-1": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 1,
+            "cc": 4
+          },
+          "cpu-1": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 0,
+            "cc": 2
+          }
+        }
+      },
+      "research": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 12,
+        "reserved": 0,
+        "execution_ms": 38.087,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.026842,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 3,
+          "cpu-1": 3
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 3,
+            "cc": 6
+          },
+          "cpu-1": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 3,
+            "cc": 6
+          }
+        }
+      },
+      "review": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 11.969,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.010246,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "revise": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 59.786,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.003608,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      },
+      "test": {
+        "cases": 3,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.333333,
+        "recovery_success": null,
+        "retry_frequency": 0.666667,
+        "human_frequency": 0.666667,
+        "cc": 10,
+        "reserved": 0,
+        "execution_ms": 94.663,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.007481,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 3,
+          "cpu-1": 2
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 1,
+            "cc": 6
+          },
+          "cpu-1": {
+            "attempts": 2,
+            "checked": 2,
+            "valid": 0,
+            "cc": 4
+          }
+        }
+      },
+      "transform": {
+        "cases": 1,
+        "correctness": 1.0,
+        "false_acceptance": null,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 1.0,
+        "recovery_success": null,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 2,
+        "reserved": 0,
+        "execution_ms": 13.711,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.009164,
+        "failure_origins": {},
+        "workers": {
+          "cpu-0": 1
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 1,
+            "checked": 1,
+            "valid": 1,
+            "cc": 2
+          }
+        }
+      }
+    }
+  },
+  "trials": [
+    {
+      "change": {},
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 290.9,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.179675,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": 0.0,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.0
+      },
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "rounds": 1
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.538462,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.75,
+        "evidence_coverage": 1.0,
+        "completion": 0.153846,
+        "recovery_success": 0.142857,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.692308,
+        "cc": 36,
+        "reserved": 2,
+        "execution_ms": 237.059,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.128348,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": -0.461538,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.75,
+        "evidence_coverage": 0.0,
+        "completion": -0.461539,
+        "recovery_success": -0.857143,
+        "retry_frequency": -0.615385,
+        "human_frequency": 0.461539,
+        "cc": -32,
+        "reserved": 0,
+        "execution_ms": -53.841,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": -0.051327
+      },
+      "definition": "b88372cfa8e32e4c66e9f3398f831bdfa5262c8921df90c1dfb785c8f1d21d96",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "concurrency": 1
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 392.595,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.368876,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": 101.695,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.189201
+      },
+      "definition": "0163ae09c81812c526596a623292ce48522827a6703846a0ddbbaa4aad233282",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "processors": [
+          "gpu"
+        ]
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.923077,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.125,
+        "evidence_coverage": 1.0,
+        "completion": 0.538462,
+        "recovery_success": 0.857143,
+        "retry_frequency": 0.538462,
+        "human_frequency": 0.307692,
+        "cc": 64,
+        "reserved": 2,
+        "execution_ms": 338.146,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.320667,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "gpu-0": 35
+        },
+        "worker_baselines": {
+          "gpu-0": {
+            "attempts": 35,
+            "checked": 34,
+            "valid": 19,
+            "cc": 64
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": -0.076923,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.125,
+        "evidence_coverage": 0.0,
+        "completion": -0.076923,
+        "recovery_success": -0.142857,
+        "retry_frequency": -0.076923,
+        "human_frequency": 0.076923,
+        "cc": -4,
+        "reserved": 0,
+        "execution_ms": 47.246,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.140992
+      },
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "processors": [
+          "cpu",
+          "gpu"
+        ]
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.923077,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.125,
+        "evidence_coverage": 1.0,
+        "completion": 0.538462,
+        "recovery_success": 0.857143,
+        "retry_frequency": 0.538462,
+        "human_frequency": 0.307692,
+        "cc": 64,
+        "reserved": 2,
+        "execution_ms": 267.527,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.230061,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 18,
+          "gpu-1": 17
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 18,
+            "checked": 17,
+            "valid": 7,
+            "cc": 30
+          },
+          "gpu-1": {
+            "attempts": 17,
+            "checked": 17,
+            "valid": 12,
+            "cc": 34
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": -0.076923,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.125,
+        "evidence_coverage": 0.0,
+        "completion": -0.076923,
+        "recovery_success": -0.142857,
+        "retry_frequency": -0.076923,
+        "human_frequency": 0.076923,
+        "cc": -4,
+        "reserved": 0,
+        "execution_ms": -23.373,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.050386
+      },
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "agreement": 1
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.230769,
+        "human_frequency": 0.230769,
+        "cc": 48,
+        "reserved": 2,
+        "execution_ms": 270.867,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.143464,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 3,
+          "gpu-3": 3
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 1,
+            "cc": 6
+          },
+          "gpu-3": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 1,
+            "cc": 6
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": -0.384616,
+        "human_frequency": 0.0,
+        "cc": -20,
+        "reserved": 0,
+        "execution_ms": -20.033,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": -0.036211
+      },
+      "definition": "5e619492594491a21b1b4ff6e385e195bb3c10edc0e3251f5a52ac0418e4e29a",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "copies": 3
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.923077,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.230769,
+        "human_frequency": 0.230769,
+        "cc": 74,
+        "reserved": 2,
+        "execution_ms": 272.188,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.194999,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 14,
+          "cpu-1": 13,
+          "gpu-2": 10,
+          "gpu-3": 3
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 14,
+            "checked": 13,
+            "valid": 3,
+            "cc": 22
+          },
+          "cpu-1": {
+            "attempts": 13,
+            "checked": 13,
+            "valid": 10,
+            "cc": 26
+          },
+          "gpu-2": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 10,
+            "cc": 20
+          },
+          "gpu-3": {
+            "attempts": 3,
+            "checked": 3,
+            "valid": 1,
+            "cc": 6
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": -0.076923,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": -0.384616,
+        "human_frequency": 0.0,
+        "cc": 6,
+        "reserved": 0,
+        "execution_ms": -18.712,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.015324
+      },
+      "definition": "e06e61f79f4825f6980b063d5c395a941a88f29b23ea273cee25f1caf5b565e4",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "model": "verbose"
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.692308,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.5,
+        "evidence_coverage": 1.0,
+        "completion": 0.307692,
+        "recovery_success": 0.428571,
+        "retry_frequency": 0.769231,
+        "human_frequency": 0.538462,
+        "cc": 76,
+        "reserved": 2,
+        "execution_ms": 322.334,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.171846,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 10,
+          "gpu-3": 10
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 1,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 0,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 4,
+            "cc": 20
+          },
+          "gpu-3": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 4,
+            "cc": 20
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": -0.307692,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.5,
+        "evidence_coverage": 0.0,
+        "completion": -0.307693,
+        "recovery_success": -0.571429,
+        "retry_frequency": 0.153846,
+        "human_frequency": 0.307693,
+        "cc": 8,
+        "reserved": 0,
+        "execution_ms": 31.434,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": -0.007829
+      },
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "preparation": "reuse"
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 292.547,
+        "checkpoint_reuse": 0.702703,
+        "resource_utilization": 0.175722,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": 1.647,
+        "checkpoint_reuse": 0.702703,
+        "resource_utilization": -0.003953
+      },
+      "definition": "b5823b1e87f721b6cd74d6d54a4965a95cfce76e517b46aac77153979fc59ae9",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "placement": "local"
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 270.035,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.177248,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-1": 11,
+          "gpu-2": 10,
+          "gpu-3": 8,
+          "cpu-0": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "gpu-2": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": -20.865,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": -0.002427
+      },
+      "definition": "a5d50a9892217b640a220227a04c1b488d85502a9c37e2334489522cb9022824",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "definition": {
+          "abi": 1,
+          "category": "verify",
+          "execution": {
+            "agreement": 2,
+            "budget_cc": 3000,
+            "concurrency": 3,
+            "copies": 2,
+            "max_cc": 500,
+            "review": true,
+            "rounds": 2
+          },
+          "id": "addition",
+          "input": {
+            "additionalProperties": false,
+            "properties": {
+              "a": "integer",
+              "b": "integer"
+            },
+            "required": [
+              "a",
+              "b"
+            ],
+            "type": "object"
+          },
+          "recovery": {},
+          "stages": [
+            {
+              "gates": {
+                "schema": "integer",
+                "sum": true
+              },
+              "template": "verify"
+            }
+          ],
+          "version": 2
+        }
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.538462,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.75,
+        "evidence_coverage": 1.0,
+        "completion": 0.153846,
+        "recovery_success": 0.142857,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.692308,
+        "cc": 36,
+        "reserved": 2,
+        "execution_ms": 219.429,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.13634,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": -0.461538,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.75,
+        "evidence_coverage": 0.0,
+        "completion": -0.461539,
+        "recovery_success": -0.857143,
+        "retry_frequency": -0.615385,
+        "human_frequency": 0.461539,
+        "cc": -32,
+        "reserved": 0,
+        "execution_ms": -71.471,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": -0.043335
+      },
+      "definition": "442c8a4c1443d68681ba4112f0175ad4cdb56426976d0c701a9c2c6d61ec698d",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    }
+  ],
+  "prompt": [
+    {
+      "change": {},
+      "metrics": {
+        "cases": 13,
+        "correctness": 0.692308,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.5,
+        "evidence_coverage": 1.0,
+        "completion": 0.307692,
+        "recovery_success": 0.428571,
+        "retry_frequency": 0.769231,
+        "human_frequency": 0.538462,
+        "cc": 76,
+        "reserved": 2,
+        "execution_ms": 316.874,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.145985,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 10,
+          "gpu-3": 10
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 1,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 0,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 4,
+            "cc": 20
+          },
+          "gpu-3": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 4,
+            "cc": 20
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": 0.0,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.0
+      },
+      "definition": "b3492907154ae9434ace4c593db04945bb19faf040a8e2bc7185c8d9832f35d5",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "prompt": "precise"
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 321.847,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.131692,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.307692,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": -0.5,
+        "evidence_coverage": 0.0,
+        "completion": 0.307693,
+        "recovery_success": 0.571429,
+        "retry_frequency": -0.153846,
+        "human_frequency": -0.307693,
+        "cc": -8,
+        "reserved": 0,
+        "execution_ms": 4.973,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": -0.014293
+      },
+      "definition": "813d9d2d2c9e19cc57baa9f7e8a67420b8b11c0d593fa508ab2f83125c9a8c4d",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    }
+  ],
+  "placement": [
+    {
+      "change": {},
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 332.43,
+        "checkpoint_reuse": 0.702703,
+        "resource_utilization": 0.15997,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-0": 11,
+          "cpu-1": 10,
+          "gpu-2": 8,
+          "gpu-3": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-2": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": 0.0,
+        "checkpoint_reuse": 0.0,
+        "resource_utilization": 0.0
+      },
+      "definition": "b5823b1e87f721b6cd74d6d54a4965a95cfce76e517b46aac77153979fc59ae9",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    },
+    {
+      "change": {
+        "placement": "local"
+      },
+      "metrics": {
+        "cases": 13,
+        "correctness": 1.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 1.0,
+        "completion": 0.615385,
+        "recovery_success": 1.0,
+        "retry_frequency": 0.615385,
+        "human_frequency": 0.230769,
+        "cc": 68,
+        "reserved": 2,
+        "execution_ms": 298.296,
+        "checkpoint_reuse": 0.72973,
+        "resource_utilization": 0.165853,
+        "failure_origins": {
+          "prompt/format": 1,
+          "model": 4,
+          "infrastructure": 5,
+          "application": 1
+        },
+        "workers": {
+          "cpu-1": 11,
+          "gpu-2": 10,
+          "gpu-3": 8,
+          "cpu-0": 8
+        },
+        "worker_baselines": {
+          "cpu-0": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          },
+          "cpu-1": {
+            "attempts": 11,
+            "checked": 10,
+            "valid": 2,
+            "cc": 16
+          },
+          "gpu-2": {
+            "attempts": 10,
+            "checked": 10,
+            "valid": 7,
+            "cc": 20
+          },
+          "gpu-3": {
+            "attempts": 8,
+            "checked": 8,
+            "valid": 6,
+            "cc": 16
+          }
+        }
+      },
+      "delta": {
+        "cases": 0,
+        "correctness": 0.0,
+        "false_acceptance": 0.0,
+        "wrong_verified": 0,
+        "false_rejection": 0.0,
+        "evidence_coverage": 0.0,
+        "completion": 0.0,
+        "recovery_success": 0.0,
+        "retry_frequency": 0.0,
+        "human_frequency": 0.0,
+        "cc": 0,
+        "reserved": 0,
+        "execution_ms": -34.134,
+        "checkpoint_reuse": 0.027027,
+        "resource_utilization": 0.005883
+      },
+      "definition": "bb6f06c2aa7b2a3724b95f5c277d7e470eec385514b2e692300101f7a5dd032f",
+      "dataset": "3cd54382f8eef88400cb63a5c23c329bd4889751624216d59b0a7aaed1cb7043"
+    }
+  ]
+}

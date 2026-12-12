@@ -385,7 +385,7 @@ async def ui(data):
     current = db.get("selected", thread)
     if (
         op == "fanout"
-        and arg.startswith("--flow ")
+        and arg.startswith(("--flow ","--harness "))
         or op.startswith("team-flow-")
         or (
             op in ("result", "cancel", "team-watch")
@@ -427,6 +427,7 @@ async def ui(data):
                     if current
                     else []
                 ),
+                option("Checked arithmetic","Free Python workers. Requires approval",draft='/fanout --harness {"category":"verify","inputs":{"a":6,"b":11}}'),
                 option("Try a workflow","Free example on the selected home",draft="/fanout --flow digits"),
                 option("Team runs", "Results and cancellations", op="team-jobs"),
                 option("Project homes", "Choose who coordinates", op="projects"),

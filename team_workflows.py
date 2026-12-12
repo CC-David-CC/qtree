@@ -78,6 +78,10 @@ def brief(j, rid):
         version=r["spec"]["version"],
         simulation=r["scope"]["simulate"],
     )
+    if (r["scope"].get("context") or {}).get("harness"):
+        from qtree_harness.core import summary
+
+        out["harness"] = summary(j, rid)
     out["tasks"] = dict(
         j.db.execute(
             "SELECT state,count(*) FROM nodes WHERE rid=? GROUP BY state", (rid,)
@@ -155,6 +159,7 @@ def dispatch(
     remote=False,
     simulation=False,
     live=False,
+    harness=None,
 ):
     if remote and not project:
         raise ValueError("Select a registered project on the remote home")
@@ -166,6 +171,21 @@ def dispatch(
         and action not in ("list", "inspect", "status")
     ):
         raise ValueError("This project is frozen")
+    if action == "catalog":
+        from qtree_harness.service import catalog
+
+        return {k: catalog(directory(), k)[1] for k in ("qualified", "production")}
+    if action in ("preview", "plan") and harness is not None:
+        from qtree_harness.service import plan
+
+        row = plan(directory(), harness, project, rid, action == "preview")
+        if "rid" not in row:
+            return row
+        with Journal(directory()) as j:
+            return {
+                **brief(j, row["rid"]),
+                **{k: row[k] for k in ("inputs", "spec", "scope")},
+            }
     if action in ("preview", "plan"):
         if registered:
             definition = template(registered)
@@ -202,11 +222,29 @@ def dispatch(
                     (project,),
                 )
             ]
+        if action == "explain":
+            from qtree_harness.replay import replay_selection
+
+            record = j.read_artifact(key)
+            if (
+                not isinstance(record, dict)
+                or record.keys() != {"project", "context", "inputs", "inventory"}
+                or record["project"] != project
+                or not isinstance(record["context"], dict)
+                or not record["context"].get("harness")
+            ):
+                raise ValueError("Unknown selection")
+            replay_selection(record["context"], record["inputs"], record["inventory"])
+            return record
         if not rid or not RUN.fullmatch(rid):
             raise ValueError("Expected workflow ID")
         r = j.run(rid)
         if project and r["project"] != project:
             raise ValueError("Wrong project")
+        if action == "replay":
+            from qtree_harness.replay import replay
+
+            return replay(j, rid)
         if action == "audit":
             from qtree_flow.audit import audit
 
@@ -219,7 +257,13 @@ def dispatch(
             raise ValueError("Unknown workflow action")
         if r["parent"]:
             raise ValueError("Control the parent team run " + r["parent"])
-        if r["scope"].get("context") != {"service": 1} and not r["scope"]["simulate"]:
+        ctx = r["scope"].get("context") or {}
+        if ctx.get("harness") and ctx.get("service") == 1:
+            if action == "signal":
+                from qtree_harness.core import check_signal
+
+                check_signal(r, key, value)
+        elif ctx != {"service": 1} and not r["scope"]["simulate"]:
             raise ValueError("Use the owning application")
         if r["project"] and db.get("frozen", r["project"]):
             raise ValueError("This project is frozen")
@@ -252,6 +296,11 @@ async def coordinate(rid):
 
 def engine_config(row):
     # Discover resources off the coordinator loop. SQLite handles stay on their owning thread.
+    ctx = row["scope"].get("context") or {}
+    if ctx.get("harness"):
+        from qtree_harness.service import config
+
+        return config(directory(), ctx)
     with engine(row["spec"], row["scope"]["simulate"]) as obj:
         return dict(actions=obj.actions, workers=list(obj.workers.values()))
 
@@ -342,6 +391,48 @@ def ui_text(row):
         lines.append(row["reason"])
     if row.get("parent"):
         lines.append("Team run " + row["parent"])
+    if "harness" in row:
+        h = row["harness"]
+        lines.append(f"{h['workflow']} · {h['backend']}")
+        finding = h["finding"]
+        if row["state"] != "preview":
+            if h["status"] == "verified":
+                lines.append("Verified answer  " + canonical(h["value"])[:1000])
+            else:
+                lines.append("Decision  " + h["status"])
+        if finding:
+            lines.append(f"Required matching answers  {finding['agreement']}")
+            for e in finding["evaluations"]:
+                lines.append(
+                    f"{e['worker']} · {e['reason']} · " + canonical(e.get("checks", {}))
+                )
+            if h["status"] != "verified" and finding["value"] is not None:
+                lines.append("Awaiting approval  " + canonical(finding["value"])[:1000])
+        if "scope" in row:
+            ctx = row["scope"]["context"]
+            recipe = ctx["registry"][h["workflow"]]
+            lines.extend(
+                [
+                    "Inputs " + canonical(row["inputs"]),
+                    "Checks " + canonical(recipe["stages"]),
+                    "Execution "
+                    + canonical(
+                        {
+                            k: v
+                            for k, v in recipe["execution"].items()
+                            if not k.endswith("_cc")
+                        }
+                    ),
+                    "Per request limit "
+                    + str(min(row["budget"], recipe["execution"]["max_cc"]))
+                    + " CC",
+                    "Recovery " + canonical(recipe["recovery"]),
+                    "Placement " + canonical(ctx["order"]),
+                    "Maximum " + str(row["scope"]["costs"]["upper_cc"]) + " CC",
+                    "Rates " + canonical(row["scope"]["costs"]["rates"]),
+                ]
+            )
+        return "\n".join(lines)
     if row.get("result"):
         lines.append(canonical(row["result"]["value"])[:2000])
     if "scope" in row:
@@ -365,6 +456,43 @@ async def ui(a, project):
     arg = a.get("args", "").strip()
     op = a["op"]
     if op == "fanout":
+        if arg.startswith("--harness "):
+            from qtree_harness.registry import strict_json
+
+            job = strict_json(arg.split(maxsplit=1)[1])
+            row = await call(action="preview", harness=job, project=project)
+            if row.get("state") in ("human", "ineligible"):
+                return menu(
+                    "Choose workflow",
+                    row["state"],
+                    [
+                        option(
+                            k,
+                            "Review before approving",
+                            draft="/fanout --harness "
+                            + canonical(dict(job, workflow=k)),
+                        )
+                        for k in row["selection"]["choices"]
+                    ],
+                    body="Selection "
+                    + row["record"]
+                    + "\n"
+                    + canonical(row["selection"]["options"])[:3000],
+                )
+            return menu(
+                "Review checked workflow",
+                row["rid"],
+                [
+                    option(
+                        "Approve workflow",
+                        "Run on the project home",
+                        op="team-flow-approve",
+                        run=row["rid"],
+                        proof=row["proof"],
+                    )
+                ],
+                body=ui_text(row),
+            )
         fields = arg.split(maxsplit=2)
         if len(fields) < 2:
             raise ValueError("Use /fanout --flow NAME [JSON]")
@@ -415,7 +543,18 @@ async def ui(a, project):
         buttons = [
             option("Cancel", "Account for completed work", op="cancel", args=rid)
         ]
-        if paused and row.get("waiting", {}).get("op") == "approve":
+        if paused and "harness" in row and row.get("waiting", {}).get("op") == "pause":
+            buttons.append(
+                option(
+                    "Acknowledge",
+                    "Close without accepting",
+                    op="team-flow-signal",
+                    run=rid,
+                    key=row["reason"][7:],
+                    value=True,
+                )
+            )
+        elif paused and row.get("waiting", {}).get("op") == "approve":
             key = row["reason"][7:]
             for label, v in (("Approve", True), ("Decline", False)):
                 buttons.append(
