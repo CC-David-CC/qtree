@@ -23,7 +23,8 @@ was pushed or merged during acceptance.
 * **Historical repair.** A shallow isolated checkout contained only the
   pre-fix revision at `c99c3dc`. The home registered a mocked health check
   with a required stdin value. No real remote probe ran. The worker saw
-  the affected function, with no later Git history or fixed diff. Its
+  the affected function, line and intended solution, with no later Git
+  history or fixed diff. Its
   one-line fix disconnected the subprocess stdin. The registered suite
   ran 70 tests in bubblewrap. Two legacy delivery tests themselves require
   bubblewrap, which the host disallows inside a second sandbox. After

@@ -18,7 +18,7 @@ checks and keeps the results while the Surface sleeps. Choose **Workflow
 history** to inspect a tested branch, open its local graph or start another
 job from that commit.
 
-[Project workflows and code maps](CODE_WORKFLOWS.md) · [Pilot results](CODE_RESULTS.md)
+[Project workflows and code maps](CODE_WORKFLOWS.md) · [Pilot results](CODE_RESULTS.md) · [Complaint-to-branch trial and eight-level scorecard](REPAIR_RESULTS.md)
 
 ## Let software manage the work
 

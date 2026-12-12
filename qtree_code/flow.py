@@ -13,7 +13,7 @@ from qtree_harness.core import match, ref
 from qtree_harness.registry import keys
 from team_git import git
 
-from . import index, packets, sandbox, work
+from . import diagnose, index, packets, sandbox, work
 
 VERSION = "code-1"
 KINDS = ("fix", "build", "research", "review")
@@ -120,7 +120,9 @@ def compile_flow(ctx):
             ]
         )
         drafts[str(i)] = ref(f"steps.draft{i}.value")
-    steps.append(dict(task("requirements", drafts=drafts), id="requirements"))
+    locate = ctx.get("investigate")
+    source = "registered" if locate else "requirements"
+    steps.append(dict(task("requirements", drafts=drafts), id=source))
     if ctx["kind"] == "build":
         steps.append(
             dict(
@@ -130,7 +132,29 @@ def compile_flow(ctx):
             )
         )
     parts = ref("steps.requirements.value")
-    steps.append(dict(task("probe", parts=parts), id="probe"))
+    steps.append(
+        dict(task("probe", parts=ref("steps." + source + ".value")), id="probe")
+    )
+    discovery = []
+    if locate:
+        search = ref("steps.search.value")
+
+        def attempt(i):
+            return sequence(
+                generation(ctx, 0, i, ref("steps.search.value.prompt")),
+                task("diagnose", search=search, reply=ref("prev")),
+            )
+
+        discovery = [
+            dict(task("search"), id="search"),
+            dict(
+                op="fallback",
+                id="requirements",
+                body=attempt(0),
+                otherwise=attempt(1),
+                on=["failed", "invalid", "unavailable"],
+            ),
+        ]
     fan = dict(
         op="parallel",
         id="writers",
@@ -173,7 +197,7 @@ def compile_flow(ctx):
     steps.append(
         branch(
             match("prev.ready", True),
-            sequence(fan, finish),
+            sequence(*discovery, fan, finish),
             dict(op="terminate", state="failed", value=ref("prev")),
         )
     )
@@ -261,7 +285,20 @@ def scope(project, request, directory):
     )
     if kind == "review" and not m["changes"]:
         raise ValueError("No changes in approved files")
-    if kind in packets.READ_ROLES:
+    locate = kind == "fix" and "diagnose" in conf
+    if locate:
+        if request.get("part") or git(repo, "status", "--porcelain"):
+            raise ValueError("Use a clean checkout and let the home find the target")
+        rule = conf["diagnose"]
+        if not set(rule["paths"]) <= {f["path"] for f in m["files"]}:
+            raise ValueError("Missing investigation source")
+        parts = [
+            dict(
+                goal="Reproduce the failure, locate one function and test a repair.",
+                **{k: v for k, v in rule.items() if k != "paths"},
+            )
+        ]
+    elif kind in packets.READ_ROLES:
         parts = [dict(goal=g) for g in packets.READ_ROLES[kind]]
     else:
         parts = conf.get(kind, [])
@@ -295,7 +332,8 @@ def scope(project, request, directory):
         map=m["id"],
         checks=conf["checks"],
         count=len(parts),
-        paths=[p["path"] for p in parts if "path" in p],
+        **({"investigate": True, "independent_retry": True} if locate else {}),
+        paths=rule["paths"] if locate else [p["path"] for p in parts if "path" in p],
         read=[x["path"] for x in m["files"]],
         inherited=work.test_paths(previous),
         measured=coverage,
@@ -400,7 +438,10 @@ def config(ctx, backend=None, codex=None):
         raise ValueError("Worker scope changed")
     parts = copy.deepcopy(ctx["requirements"])
     for p in parts:
-        if "path" in p:
+        if ctx.get("investigate"):
+            if "fixture" in conf["diagnose"]:
+                p["fixture"] = conf["diagnose"]["fixture"]
+        elif "path" in p:
             original = next(x for x in conf[ctx["kind"]] if x["path"] == p["path"])
             if "fixture" in original:
                 p["fixture"] = original["fixture"]
@@ -417,7 +458,15 @@ def config(ctx, backend=None, codex=None):
     def probe(call, d):
         if ctx["kind"] in packets.READ_ROLES:
             return dict(ready=True, selected=list(range(ctx["count"])))
-        return work.probe(ctx, d["parts"])
+        evidence = work.probe(ctx, d["parts"])
+        if ctx.get("investigate") and not evidence["ready"]:
+            evidence.update(
+                status="unresolved",
+                reason="Registered check failed to run."
+                if evidence["unresolved"]
+                else "No registered failure reproduced.",
+            )
+        return evidence
 
     def packet(call, d):
         worker = ctx["workers"][(d["part"] + d["round"]) % len(ctx["workers"])]
@@ -434,7 +483,10 @@ def config(ctx, backend=None, codex=None):
             )
         if d["batch"]:
             return dict(prompt=d["prior"]["prompt"])
-        text = packets.initial(ctx, m, files, d["parts"][d["part"]])
+        part = d["parts"][d["part"]]
+        if ctx.get("independent_retry") and d["round"] and d["prior"].get("reports"):
+            part = diagnose.retry(part, d["prior"]["reports"])
+        text = packets.initial(ctx, m, files, part)
         if d["round"]:
             text += (
                 "\nPrevious attempt rejected. "
@@ -489,11 +541,24 @@ def config(ctx, backend=None, codex=None):
             for i in probe["selected"]
         ):
             return Output(
-                dict(status="unresolved", parts=results, baseline=probe["baseline"]),
+                dict(
+                    status="unresolved",
+                    parts=results,
+                    baseline=probe["baseline"],
+                    **(
+                        {
+                            "reason": "No proposed edit passed the registered checks. No branch was created."
+                        }
+                        if ctx.get("investigate")
+                        else {}
+                    ),
+                ),
                 success=False,
             )
         checked = [results[i] for i in probe["selected"]]
         out = work.deliver(ctx, call.run, d["parts"], checked)
+        if ctx.get("investigate"):
+            out["diagnosis"] = d["parts"][0]["diagnosis"]
         return Output(
             dict(out, baseline=probe["baseline"]), success=out["status"] == "verified"
         )
@@ -524,6 +589,11 @@ def config(ctx, backend=None, codex=None):
         recheck=recheck,
         integrate=integrate,
     )
+    if ctx.get("investigate"):
+        fns.update(
+            search=lambda c, d: diagnose.shortlist(ctx, m, files),
+            diagnose=lambda c, d: diagnose.resolve(d["search"], d["reply"], parts[0]),
+        )
     actions = {
         k: Action(v, "code", version=VERSION, repeatable=True) for k, v in fns.items()
     }
@@ -575,6 +645,7 @@ def summary(j, row):
             "per_request",
         )
     }
+    data["investigate"] = ctx.get("investigate", False)
     data["parents"] = ctx.get("parents", {})
     data["result"] = (row.get("result") or {}).get("value")
     for a in j.db.execute(
@@ -587,6 +658,15 @@ def summary(j, row):
             data["requirements"] = [
                 {k: z for k, z in p.items() if k != "fixture"} for p in v
             ]
+        if a["action"] == "diagnose" and isinstance(v, list):
+            data["diagnosis"] = v[0]["diagnosis"]
+        if (
+            ctx.get("investigate")
+            and a["action"] == "evaluate"
+            and v
+            and v.get("status") == "rejected"
+        ):
+            data.setdefault("rejections", []).append(v.get("reason", "Edit rejected"))
         if a["action"] == "probe":
             data["probe"] = v
         if (
@@ -635,6 +715,22 @@ def replay(j, row):
             raise ValueError("Missing accepted test evidence")
         if not set(final["files"]) <= set(ctx["paths"] + work.test_paths(final)):
             raise ValueError("Out-of-scope delivery")
+        if ctx.get("investigate"):
+            plans = [
+                a["result"]["value"]
+                for a in trace["attempts"]
+                if a["action"] == "diagnose" and a["result"]["success"]
+            ]
+            if (
+                len(plans) != 1
+                or plans[0][0]["diagnosis"] != final.get("diagnosis")
+                or set(final["files"]) - set(work.test_paths(final))
+                != {plans[0][0]["path"]}
+                or not any(
+                    r["reproduced"] for b in final["baseline"] for r in b["results"]
+                )
+            ):
+                raise ValueError("Missing repair evidence")
         integration = [a for a in trace["attempts"] if a["action"] == "integrate"]
         if len(integration) != 1 or integration[0]["result"]["value"] != final:
             raise ValueError("Integration receipt mismatch")

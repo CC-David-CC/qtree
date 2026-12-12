@@ -249,3 +249,76 @@ coordinator. Retain the journal and project repositories. Resume code
 jobs only with a compatible controller. The four project workflows
 are opt-in applications. The qualified arithmetic recipe and production
 promotion policy remain unchanged.
+
+## Try a complaint in health-lab
+
+Select the enrolled practice project in Qcodex and submit the complaint.
+
+```text
+/project health-lab
+/fanout --fix When I run the fleet health check, subsequent terminal input sometimes disappears. Investigate and fix it without changing existing behavior.
+```
+
+Review the source list, write scope, checks, eligible workers and CC limit.
+Approve once. Open `/team` → **Workflow history** on any linked Surface.
+Choose the run, then **Explore this revision** → **Git changes** to see
+the repair and its regression test. Use `/result RUN_ID` to reopen a known
+run directly. A fresh approval can spend CC. Viewing a result is read-only.
+
+The original project stays on the broken revision for repeatable exercises.
+A verified run leaves a local branch on the project home. The initial
+hypothesis can be wrong even when a later edit passes. Look for rejected
+attempts, the final checks and the actual diff. [See the measured runs](REPAIR_RESULTS.md).
+
+### Configure automatic target selection
+
+On a project home, use a `diagnose` section in place of fixed `fix` parts.
+For example, this profile tests an existing Python regression before any
+paid inference and permits a change in one function in either source.
+
+```json
+{
+  "read": ["reader.py", "parser.py", "test_reader.py"],
+  "diagnose": {
+    "paths": ["reader.py", "parser.py"],
+    "checks": [["python3", "-m", "unittest", "-q", "test_reader.Read.test_empty"]]
+  },
+  "checks": [["python3", "-m", "unittest", "-q"]]
+}
+```
+
+Use the same registration, preview, approval and audit commands as other
+project workflows. A registered `fixture` can supply a trusted regression
+test. An optional `marker` identifies the expected failure. The operator
+chooses these checks. The worker cannot choose executable commands.
+For this prototype each profile has one registered reproduction, so submit
+a complaint about that behavior. A passing or broken test stops before
+dispatch. Search uses terms in the complaint. If no eligible function
+matches, include relevant project terminology in the next request.
+
+The home checks the selected function and cited line against the pinned
+map. Workers can propose a plan and edit within one Python function.
+On a failed test the second writer starts from the original code with
+the observed result. No rejected plan is repeated as an instruction.
+The optional OpenAI request still requires separate review. Tests and
+the integration suite must pass before a branch is created.
+
+To create the practice project on another home, run these commands from
+a qtree checkout containing the pinned Git object. Use a fresh directory
+and an unused project name. The lab's synthetic peers expect qtree's
+disposable sandbox. The registration file remains outside the checkout.
+
+```sh
+umask 077
+lab="$HOME/Projects/health-lab"
+profile="$HOME/.local/share/qtree-tools/health-lab.json"
+mkdir -p "$(dirname "$profile")"
+python3 examples/code/health-lab.py "$PWD" "$lab" > "$profile"
+qtree project add health-lab --repo "$lab" --path README.md
+qtree code --project health-lab register "$profile"
+```
+
+Check the profile's worker names against the enrolled fleet before
+registration. On each client run `qtree project link health-lab HOME_HOST`.
+The general project link uses the README. The separate code profile
+defines the approved read and edit paths.

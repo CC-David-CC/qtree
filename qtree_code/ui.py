@@ -63,7 +63,11 @@ def describe(row, lines):
                 "Approved sources " + ", ".join(v["read"]),
                 "Write scope " + (", ".join(v["paths"]) or "read only"),
                 "Full checks " + canonical(v["checks"]),
-                "Up to two attempts per part, each with at most two read batches.",
+                (
+                    "Reproduce first · choose one function · up to two plans and two edits with bounded reads."
+                    if v.get("investigate")
+                    else "Up to two attempts per part, each with at most two read batches."
+                ),
                 "Limit per call "
                 + str(v["per_request"])
                 + " CC · run maximum "
@@ -84,7 +88,7 @@ def describe(row, lines):
             )
     if row["state"] == "preview" or row.get("reason") == "signal:examplesApproval":
         for p in v["requirements"]:
-            lines.append(p.get("path", "") + " · " + p["goal"])
+            lines.append((p["path"] + " · " if "path" in p else "") + p["goal"])
             for x in p.get("examples", []):
                 lines.append(
                     "  "
@@ -108,6 +112,18 @@ def describe(row, lines):
                 "Request digest " + v["sharing"]["hash"],
             ]
         )
+    if v.get("diagnosis"):
+        d = v["diagnosis"]
+        lines.extend(
+            [
+                f"Selected {d['path']} · {d['function']} · line {d['line']}",
+                "Initial hypothesis · " + d["cause"],
+                "Alternative · " + d["alternative"],
+                "Initial proposal · " + d["change"],
+            ]
+        )
+        for reason in v.get("rejections", []):
+            lines.append("Rejected attempt · " + reason)
     result = v.get("result")
     if isinstance(result, dict):
         lines.append("Decision · " + result.get("status", "not verified"))

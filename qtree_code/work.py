@@ -51,6 +51,7 @@ def register(project, config):
         ["read", "checks"],
         [
             "fix",
+            "diagnose",
             "build",
             "coverage",
             "external",
@@ -83,6 +84,11 @@ def register(project, config):
     paths = config["read"]
     if not paths:
         raise ValueError("Approve project paths")
+    if "diagnose" in config:
+        from . import diagnose
+
+        diagnose.validate(config)
+        commands(config["diagnose"].get("checks", []))
     for mode in ("fix", "build"):
         parts = config.get(mode, [])
         if len(parts) > 16 or len({p["path"] for p in parts}) != len(parts):
@@ -242,7 +248,7 @@ def probe(ctx, parts):
     errors = []
     for i, p in enumerate(parts):
         results = [sandbox.check(files, a, p.get("marker")) for a in checks(p, i)]
-        baseline.append(dict(path=p["path"], results=results))
+        baseline.append(dict(path=p.get("path", "Registered check"), results=results))
         if any(x["reproduced"] for x in results):
             selected.append(i)
         if not results or any(not (x["passed"] or x["reproduced"]) for x in results):
@@ -310,11 +316,20 @@ def candidate(ctx, parts, i, change):
     repo, _ = policy(ctx["project"])
     files = material(ctx, parts)
     text = apply(files[path], change)
+    if "region" in p:
+        from .diagnose import check_region
+
+        check_region(files[path], text, p["region"])
     if p.get("documents") and not all(s in text for s in p["required"]):
         raise ValueError("Missing required documentation")
     with checkout(repo, ctx["base"]) as area:
         stage(area, {path: text}, [path] if p.get("create") else [])
-        reports = [sandbox.check(files | {path: text}, a) for a in checks(p, i)]
+        reports = [
+            sandbox.check(
+                files | {path: text}, a, p.get("marker") if "region" in p else None
+            )
+            for a in checks(p, i)
+        ]
     if not all(x["passed"] for x in reports):
         return dict(
             status="rejected", part=i, reason="Regression failed", reports=reports

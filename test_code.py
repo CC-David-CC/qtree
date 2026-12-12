@@ -142,6 +142,123 @@ class Project(unittest.TestCase):
         )
         return self.run_id(row["rid"])
 
+    def diagnostic(self, test="test_make"):
+        check = ["python3", "-m", "unittest", "-q", "test_numbers.Tests." + test]
+        profile = dict(
+            read=list(FILES),
+            checks=[check],
+            semantic=False,
+            diagnose=dict(paths=["checker.py", "maker.py"], checks=[check]),
+        )
+        work.register("lab", profile)
+        self.reply = lambda p: (
+            json.dumps(
+                dict(
+                    id=2 if "ID 2 maker.py make" in p else 1,
+                    line=2,
+                    cause="Extra element",
+                    alternative="Unexpected argument",
+                    change="Use an exclusive upper bound",
+                )
+            )
+            if "Choose one function" in p
+            else solve(p)
+        )
+        return profile
+
+    def test_diagnose_repair_replay(self):
+        profile = self.diagnostic()
+        row = flow.plan(
+            self.folder,
+            "lab",
+            dict(kind="fix", brief="make returns too many values"),
+            backend=self.backend,
+        )
+        self.assertEqual(row["scope"]["context"]["paths"], profile["diagnose"]["paths"])
+        self.assertFalse(self.calls)
+        api.dispatch("approve", rid=row["rid"], project="lab", proof=row["proof"])
+        status = self.run_id(row["rid"])
+        self.assertEqual(status["state"], "completed", status.get("result"))
+        self.assertEqual(len(self.calls), 2)
+        result = status["code"]["result"]
+        self.assertEqual(result["files"], ["maker.py"])
+        self.assertEqual(result["diagnosis"]["line"], 2)
+        self.assertTrue(result["baseline"][0]["results"][0]["reproduced"])
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
+        self.assertEqual(
+            api.dispatch("replay", project="lab", rid=row["rid"])["new_cc"], 0
+        )
+        self.run_id(row["rid"])
+        self.assertEqual(len(self.calls), 2)
+
+    def test_diagnose_retry_after_rejected_patch(self):
+        self.diagnostic()
+        original = self.reply
+        self.reply = lambda p: (
+            change("n + 1", "n + 2") if len(self.calls) == 2 else original(p)
+        )
+        row = flow.plan(
+            self.folder,
+            "lab",
+            dict(kind="fix", brief="make returns too many values"),
+            backend=self.backend,
+        )
+        api.dispatch("approve", rid=row["rid"], project="lab", proof=row["proof"])
+        status = self.run_id(row["rid"])
+        self.assertEqual(status["state"], "completed")
+        self.assertEqual(len(self.calls), 3)
+        self.assertIn("Use an exclusive upper bound", self.calls[1])
+        self.assertNotIn("Use an exclusive upper bound", self.calls[2])
+        self.assertIn("original failure was reproduced again", self.calls[2])
+        self.assertEqual(status["code"]["rejections"], ["Regression failed"])
+
+    def test_diagnose_no_dispatch_without_red(self):
+        self.diagnostic("missing_test")
+        result = self.start()
+        self.assertEqual(result["state"], "failed")
+        self.assertEqual(self.calls, [])
+        self.assertNotIn("branch", result["code"]["result"])
+        self.diagnostic()
+        p = self.repo / "maker.py"
+        p.write_text(p.read_text().replace("n + 1", "n"))
+        self.git("commit", "-am", "Already repaired")
+        self.assertEqual(self.start()["state"], "failed")
+        self.assertFalse(self.calls)
+
+    def test_diagnose_bad_scope_and_bad_plan(self):
+        profile = self.diagnostic()
+        for paths in (["test_numbers.py"], ["unapproved.txt"], []):
+            with self.assertRaises(ValueError):
+                work.register(
+                    "lab",
+                    dict(profile, diagnose=dict(profile["diagnose"], paths=paths)),
+                )
+        self.reply = lambda prompt: '{"id":999,"line":1,"command":"true"}'
+        row = flow.plan(
+            self.folder,
+            "lab",
+            dict(kind="fix", brief="make too many values"),
+            backend=self.backend,
+        )
+        api.dispatch("approve", rid=row["rid"], project="lab", proof=row["proof"])
+        status = self.run_id(row["rid"])
+        self.assertEqual(status["state"], "failed")
+        self.assertEqual(len(self.calls), 2)
+        self.assertFalse(self.git("for-each-ref", "refs/heads/task"))
+
+    def test_diagnose_no_edit_outside_function(self):
+        from qtree_code import diagnose
+
+        scope = {"start": 1, "end": 2, "function": "make"}
+        text = FILES["maker.py"] + "x = 1\n"
+        for new in [
+            text.replace("x = 1", "x = 2"),
+            text.replace("return", "pass\nx = 3\n    return"),
+            text.replace("def make(n)", "def make(n=10)"),
+        ]:
+            with self.assertRaises(ValueError):
+                diagnose.check_region(text, new, scope)
+
     def test_map_incremental_rename_delete_revert(self):
         paths = [*FILES, "new.py"]
 
