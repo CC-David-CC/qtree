@@ -53,3 +53,25 @@ answer can outlive its temporary checkpoint.
 - Test on the active hosts and three Surfaces before rollout. Leave offline
   machines out of service. Keep recurring storage charges and experimental
   split decoding off.
+
+## Where your chat and the model's work live
+
+| Location | What is saved |
+|---|---|
+| Surface or app-server host | The local thread, its turns, fork history, workspace and files |
+| WebOS PostgreSQL | API requests and responses while retained, job and turn IDs, worker placement, copy receipts, checksums and CC accounting |
+| Worker disk | PCC checkpoint files, including the model's KV state |
+| Worker RAM or GPU memory | State currently loaded for quick reuse |
+
+PostgreSQL can tell WebOS where a checkpoint was delivered. The worker
+checks that the file is still present and matches the receipt. A receipt
+cannot recreate a missing checkpoint. If the last compatible copy is gone,
+you can still read the original chat. Continuing on a GPU can cost fresh
+input CC because it may have to read the history again. A CPU continuation
+requires a compatible checkpoint.
+
+For example, llm-60 can read a long document once and save its work to
+disk. If you approve a copy to r730, the bytes travel through the WebOS
+coordinator to that worker. PostgreSQL records the delivery and price.
+A CPU on r730 can then reopen the saved work and answer a short question.
+Neither a Git push nor copying the conversation text moves the KV state.
