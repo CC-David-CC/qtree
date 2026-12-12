@@ -10,6 +10,13 @@ question without reading the entire book again. Copying the save to a
 second machine takes time and credits. If you only have one question,
 the original GPU may still finish sooner.
 
+## Run a workflow
+
+[Workflow guide](WORKFLOWS.md) · [Measured results](QUALIFICATION.md)
+
+Try `/fanout --flow digits` in Qcodex. Run independent questions in sequence
+on one GPU, or approve multiple workers for the same definition.
+
 ## Coordinate a team
 
 [Project teams and approvals](TEAMS.md) covers the Python controller,

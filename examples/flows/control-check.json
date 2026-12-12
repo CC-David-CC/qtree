@@ -1,0 +1,47 @@
+{
+  "schema": 1, "name":"control-check", "version":1, "budget_cc":0, "limit":3,
+  "workflows": {
+    "test":{"op":"task","use":"identity","input":{"$":"input"}}
+  },
+  "root":{"op":"sequence","steps":[
+    {"op":"graph","steps":[
+      {"id":"first","op":"value","value":17},
+      {"id":"dependent","op":"task","use":"identity","needs":["first"],"input":{"$":"steps.first.value"}}
+    ],"return":"dependent","validate":{"exact":17}},
+    {"op":"checkpoint","name":"parent"},
+    {"op":"fork","name":"parent","body":{"op":"workflow","name":"test"},"validate":{"exact":17}},
+    {"op":"branch","if":{"eq":[{"$":"prev"},17]},"then":{
+      "op":"condition","if":true,"then":{
+        "op":"switch","on":"test","cases":{"test":{
+          "op":"route","on":"selected","cases":{"selected":{"op":"value","value":"ok"}}
+        }}
+      }
+    },"validate":{"exact":"ok"}},
+    {"op":"loop","max":3,"body":{"op":"value","value":{"$":"iteration"}},"validate":{"exact":2}},
+    {"op":"until","max":4,"body":{"op":"value","value":{"$":"iteration"}},"until":{"eq":[{"$":"prev"},1]},"validate":{"exact":1}},
+    {"op":"retry","attempts":2,"body":{"op":"value","value":{"$":"iteration"},"validate":{"exact":1}}},
+    {"op":"fallback","body":{"op":"compensate","body":{"op":"value","value":"invalid","validate":{"exact":"yes"}},"undo":{"op":"signal","name":"undone","value":17}},"otherwise":{"op":"wait","signal":"undone"},"validate":{"exact":17}},
+    {"op":"fanout","count":4,"body":{"op":"task","use":"identity"}},
+    {"op":"reduce","collect":"sum","validate":{"exact":6}},
+    {"op":"broadcast","count":2,"input":"same","body":{"op":"task","use":"identity"}},
+    {"op":"barrier","validate":{"exact":["same","same"]}},
+    {"op":"scatter","items":[1,2,3],"body":{"op":"task","use":"identity"}},
+    {"op":"join","collect":"sum","validate":{"exact":6}},
+    {"op":"partition","items":[1,2,3,4],"parts":2,"body":{"op":"task","use":"identity"}},
+    {"op":"fanin","collect":"concat","validate":{"exact":[1,2,3,4]}},
+    {"op":"foreach","items":[{"a":1},{"b":2}],"body":{"op":"task","use":"identity"}},
+    {"op":"merge","validate":{"exact":{"a":1,"b":2}}},
+    {"op":"map","count":3,"body":{"op":"task","use":"identity"}},
+    {"op":"gather","collect":"count","validate":{"exact":3}},
+    {"op":"parallel","steps":[{"op":"value","value":17},{"op":"value","value":17}],"accept":"consensus","collect":"winner"},
+    {"op":"snapshot","name":"agreement"},
+    {"op":"race","steps":[{"op":"value","value":17},{"op":"value","value":17}],"validate":{"exact":17}},
+    {"op":"machine","start":"begin","max":2,"states":{
+      "begin":{"do":{"op":"value","value":false,"validate":{"exact":true}},"on":{"invalid":"fix","default":"$failed"}},
+      "fix":{"do":{"op":"restore","name":"agreement"},"on":{"success":"$done"}}
+    }},
+    {"op":"pause","name":"continue"},
+    {"op":"pipeline","steps":[{"op":"restore","name":"parent"},{"op":"approve","name":"accept","validate":"human"}]},
+    {"op":"terminate","value":{"$":"prev"},"validate":{"exact":17}}
+  ]}
+}

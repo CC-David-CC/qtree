@@ -1,0 +1,9 @@
+{
+ "schema":1,"name":"copy-pair","version":1,"budget_cc":400,"limit":2,
+ "params":{"items":["73","56"]},
+ "root":{"op":"map","items":{"$":"params.items"},"body":{
+   "op":"task","use":"generate","max_cc":200,
+   "input":{"prompt":{"text":["Copy the following two digits exactly. Reply only with those digits, including any leading zero.\n",{"$":"item"}]},"max_tokens":5},
+   "validate":{"exact":{"$":"item"}}
+ }}
+}

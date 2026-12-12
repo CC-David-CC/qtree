@@ -1,0 +1,14 @@
+schema = 1
+name = "three-of-five"
+version = 1
+
+[root]
+op = "map"
+count = 5
+accept = { quorum = 3 }
+outstanding = "cancel"
+
+[root.body]
+op = "task"
+use = "identity"
+validate = { schema = "integer" }

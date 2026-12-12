@@ -1,0 +1,4 @@
+{
+  "schema":1,"name":"cancel-check","version":1,"budget_cc":0,
+  "root":{"op":"sequence","steps":[{"op":"cancel"},{"op":"value","value":"unreachable"}]}
+}

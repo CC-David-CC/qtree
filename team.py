@@ -9,7 +9,6 @@ import re
 import shlex
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import fleet_config
@@ -102,6 +101,10 @@ async def local(packet):
         import team_queue
 
         return team_queue.rpc(op, **d)
+    if op == "flow":
+        import team_workflows
+
+        return team_workflows.dispatch(remote=True, **d)
     if op == "preview":
         return await engine.preview(**d)
     if op == "exists":
@@ -214,6 +217,18 @@ def summary(row):
     lines = [
         f"{row['id']} · {spec['home']} · {row['state']} · {row['cc']:,} CC settled"
     ]
+    if spec.get("workflow"):
+        lines.append(
+            "Workflow v1 · "
+            + ("serial" if spec["serial"] else "up to 4 concurrent requests")
+            + " · all reader results required"
+        )
+        if spec.get("strict_evidence"):
+            lines.append(
+                "Require pinned evidence. Allow one metered citation retry for malformed output."
+            )
+        if work.get("workflow_id"):
+            lines.append("Trace " + work["workflow_id"])
     if work.get("delivery", {}).get("checks") == "passed":
         d = work["delivery"]
         lines.append(
@@ -280,7 +295,11 @@ def summary(row):
                 + " · CPU warm-up "
                 + ("metered up to quoted hold" if warm is None else f"≤ {warm} CC")
             )
-        if spec.get("gpu_prepare"):
+        if spec.get("reuse_prefix"):
+            lines.append(
+                "Reuse the prepared instructions on this reader. No new preparation or transfer. Stop if evicted."
+            )
+        elif spec.get("gpu_prepare"):
             lines.append(
                 "GPU prepares shared instructions once at listed token rates. "
                 f"Changed data costs 1 CC/MiB rounded up, up to {spec['delta_limit']} CC. "
@@ -364,6 +383,18 @@ async def ui(data):
     a, thread = data["action"], data["thread"]
     op, arg = a["op"], a.get("args", "").strip()
     current = db.get("selected", thread)
+    if (
+        op == "fanout"
+        and arg.startswith("--flow ")
+        or op.startswith("team-flow-")
+        or (
+            op in ("result", "cancel", "team-watch")
+            and (a.get("run") or arg).startswith("wf-")
+        )
+    ):
+        import team_workflows
+
+        return await team_workflows.ui(a, current)
     if op == "projects" or (op == "project" and not arg):
         return menu(
             "Project homes",
@@ -396,6 +427,7 @@ async def ui(data):
                     if current
                     else []
                 ),
+                option("Try a workflow","Free example on the selected home",draft="/fanout --flow digits"),
                 option("Team runs", "Results and cancellations", op="team-jobs"),
                 option("Project homes", "Choose who coordinates", op="projects"),
             ],
@@ -413,6 +445,11 @@ async def ui(data):
             }
         return menu("Team runs", "Select a run to inspect it.", options)
     if op == "fanout":
+        workflow = arg.startswith("--workflow ")
+        arg = arg.removeprefix("--workflow ")
+        serial = workflow and arg.startswith("--serial ")
+        if serial:
+            arg = arg.removeprefix("--serial ")
         lead = "openai" if arg.startswith("--openai ") else "local"
         question = arg.removeprefix("--openai ")
         mode = "edit" if question.startswith("--edit ") else "read"
@@ -460,6 +497,8 @@ async def ui(data):
             source="native",
             warm=bool(a.get("warm")),
             gpu_prepare=gpu_prepare,
+            workflow=workflow,
+            serial=serial,
         )
     else:
         rid = a.get("run") or arg
@@ -486,7 +525,9 @@ async def ui(data):
                     else "Preview with warming",
                     "Get another quote without spending",
                     op="fanout",
-                    args=("--openai " if spec["lead"] == "openai" else "")
+                    args=("--workflow " if spec.get("workflow") else "")
+                    + ("--serial " if spec.get("serial") else "")
+                    + ("--openai " if spec["lead"] == "openai" else "")
                     + ("--edit " if spec["mode"] == "edit" else "")
                     + (
                         "--checks " + str(spec["checks"]) + " "
@@ -583,16 +624,9 @@ WantedBy=default.target
         db.listing(True)
         with (db.ROOT / "leader.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            while True:
-                rows = db.listing(True)
-                for row in rows:
-                    asyncio.run(engine.process(row["id"]))
-                    if db.read(row["id"])["state"] == "settling":
-                        # Keep one outstanding group of paid requests per home.
-                        break
-                if action == "once":
-                    break
-                time.sleep(2)
+            import team_workflows
+
+            asyncio.run(team_workflows.service(action == "once"))
 
 
 def parser():
@@ -656,6 +690,8 @@ def parser():
             )
         if name == "fanout":
             c.add_argument("question")
+            c.add_argument("--workflow", action="store_true")
+            c.add_argument("--serial", action="store_true")
             c.add_argument("--thread")
             c.add_argument("--from", dest="previous")
             c.add_argument("--project")
@@ -777,6 +813,7 @@ def main():
                 if peer not in FLEET.clients or data.get("op") not in (
                     "describe",
                     "exists",
+                    "flow",
                     "preview",
                     "jobs",
                     "result",

@@ -1,0 +1,9 @@
+{
+  "schema":1,"name":"approval","version":1,"budget_cc":0,
+  "root":{"op":"sequence","steps":[
+    {"op":"value","value":{"$":"params"}},
+    {"op":"checkpoint","name":"original"},
+    {"op":"approve","name":"review","message":"Approve these inputs to proceed.","validate":"human"},
+    {"op":"restore","name":"original"}
+  ]}
+}

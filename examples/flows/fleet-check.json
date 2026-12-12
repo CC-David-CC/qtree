@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "name": "fleet-check",
+  "version": 2,
+  "description": "Paid synthetic qualification. Use a home with at least two GPU workers.",
+  "limit": 3,
+  "budget_cc": 4600,
+  "params": {
+    "max_tokens": 7,
+    "prompt": "Print only the integer 17. Do not include anything else."
+  },
+  "workflows": {
+    "one": {
+      "op": "task",
+      "use": "generate",
+      "max_cc": 200,
+      "input": {
+        "$": "params"
+      },
+      "validate": {
+        "exact": "17"
+      }
+    }
+  },
+  "root": {
+    "op": "pipeline",
+    "steps": [
+      {
+        "op": "map",
+        "count": 5,
+        "accept": {
+          "quorum": 3
+        },
+        "outstanding": "drain",
+        "id": "quorum",
+        "body": {
+          "op": "workflow",
+          "name": "one"
+        }
+      },
+      {
+        "op": "fanin",
+        "accept": {
+          "and": [
+            "consensus",
+            {
+              "minimum": 5
+            }
+          ]
+        },
+        "collect": "winner",
+        "validate": {
+          "exact": "17"
+        }
+      },
+      {
+        "op": "task",
+        "id": "many",
+        "use": "generate",
+        "input": {
+          "$": "params"
+        },
+        "select": "many",
+        "count": 2,
+        "max_cc": 200,
+        "accept": "consensus",
+        "validate": {
+          "exact": "17"
+        }
+      },
+      {
+        "op": "fallback",
+        "id": "eligible",
+        "body": {
+          "op": "task",
+          "id": "eligible",
+          "use": "generate",
+          "input": {
+            "prompt": "Copy the following two digits exactly. Reply only with those digits, including any leading zero.\n17",
+            "max_tokens": 5
+          },
+          "select": "eligible",
+          "max_cc": 200,
+          "accept": {
+            "percent": 100
+          },
+          "validate": {
+            "exact": "17"
+          }
+        },
+        "on": [
+          "invalid",
+          "partial"
+        ],
+        "otherwise": {
+          "op": "task",
+          "id": "eligible",
+          "use": "generate",
+          "input": {
+            "$": "params"
+          },
+          "select": "eligible",
+          "max_cc": 200,
+          "accept": {
+            "percent": 100
+          },
+          "validate": {
+            "exact": "17"
+          }
+        }
+      },
+      {
+        "op": "task",
+        "id": "weighted",
+        "use": "generate",
+        "input": {
+          "$": "params"
+        },
+        "select": "weighted",
+        "count": 2,
+        "max_cc": 200,
+        "accept": {
+          "weighted": 75
+        },
+        "validate": {
+          "exact": "17"
+        }
+      },
+      {
+        "op": "task",
+        "id": "all",
+        "use": "generate",
+        "input": {
+          "$": "params"
+        },
+        "select": "all",
+        "max_cc": 200,
+        "accept": "majority",
+        "validate": {
+          "exact": "17"
+        }
+      },
+      {
+        "op": "race",
+        "id": "race",
+        "accept": "first_valid",
+        "outstanding": "cancel",
+        "steps": [
+          {
+            "op": "value",
+            "value": "invalid",
+            "validate": {
+              "exact": "17"
+            }
+          },
+          {
+            "op": "workflow",
+            "name": "one"
+          },
+          {
+            "op": "workflow",
+            "name": "one"
+          }
+        ]
+      },
+      {
+        "op": "machine",
+        "id": "conflict",
+        "start": "check",
+        "max": 2,
+        "states": {
+          "check": {
+            "do": {
+              "op": "parallel",
+              "accept": "consensus",
+              "steps": [
+                {
+                  "op": "value",
+                  "value": "17"
+                },
+                {
+                  "op": "value",
+                  "value": "18"
+                }
+              ]
+            },
+            "on": {
+              "conflict": "resolve",
+              "default": "$failed"
+            }
+          },
+          "resolve": {
+            "do": {
+              "op": "workflow",
+              "name": "one"
+            },
+            "on": {
+              "success": "$done",
+              "default": "$failed"
+            }
+          }
+        }
+      },
+      {
+        "op": "snapshot",
+        "name": "resolution"
+      },
+      {
+        "op": "approve",
+        "name": "review",
+        "message": "Review synthetic findings before acceptance.",
+        "validate": "human"
+      },
+      {
+        "op": "restore",
+        "name": "resolution",
+        "validate": {
+          "exact": "17"
+        }
+      }
+    ]
+  }
+}

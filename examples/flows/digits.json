@@ -1,0 +1,9 @@
+{
+  "schema": 1, "name": "digits", "version": 1,
+  "params": {"items": ["10", "20", "30"]},
+  "root": {"op": "sequence", "steps": [
+    {"op": "map", "items": {"$": "params.items"}, "body": {
+      "op": "task", "use": "identity", "validate": {"exact": {"$": "item"}}}},
+    {"op": "fanin", "collect": "values"}
+  ]}
+}

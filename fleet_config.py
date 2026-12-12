@@ -16,6 +16,7 @@ class Fleet:
     clients: frozenset[str]
     relays: dict[tuple[str, str], str]
     readers: dict[str, frozenset[str]]
+    inference_hosts: frozenset[str] = frozenset()
 
     def ssh(self, origin, target, arguments, *, interactive=False):
         """Run only the installed qtree. A relay uses its own SSH credentials."""
@@ -58,7 +59,7 @@ def load(path=None):
         path = os.getenv("QTREE_CONFIG", default if default.exists() else EXAMPLE)
     with Path(path).open("rb") as stream:
         settings = tomllib.load(stream)
-    if set(settings) - {"clients", "relay", "readers"}:
+    if set(settings) - {"clients", "relay", "readers", "inference_hosts"}:
         raise ValueError("Unknown fleet setting")
     clients = names(settings.get("clients", []))
     relays = {}
@@ -81,4 +82,4 @@ def load(path=None):
     readers = {host: names(kinds) for host, kinds in readers.items()}
     if any(not kinds or not kinds <= {"gpu", "cpu"} for kinds in readers.values()):
         raise ValueError("Checkpoint readers must be cpu or gpu")
-    return Fleet(clients, relays, readers)
+    return Fleet(clients, relays, readers, names(settings.get("inference_hosts", list(readers))))

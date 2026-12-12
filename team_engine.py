@@ -6,11 +6,14 @@ import re
 import shutil
 import tempfile
 import time
+from contextvars import ContextVar
 from uuid import UUID
 
 import fleet
-import team_store as db
 import team_prefix
+import team_store as db
+
+FLOW_ATTEMPT = ContextVar("flow_attempt", default=None)
 
 ROLES = ("extract", "verify", "challenge")
 DEFAULTS = (
@@ -82,7 +85,16 @@ async def preview(
     helpers=None,
     previous=None,
     checks=None,
+    workflow=False,
+    serial=False,
 ):
+    if (
+        type(workflow) is not bool
+        or type(serial) is not bool
+        or serial
+        and not workflow
+    ):
+        raise ValueError("Use --workflow for serial scheduling")
     question = safe_text(question)
     if lead not in ("local", "openai") or mode not in ("read", "edit", "publish"):
         raise ValueError("Invalid lead or operation")
@@ -202,14 +214,61 @@ async def preview(
         plan[target] = entry
     if checks is None:
         checks = max(3, len(workers))
-    if type(checks) != int or not 1 <= checks <= max(
-        3, sum(t["slots"] for t in plan.values())
+    if type(checks) != int or not 1 <= checks <= (
+        100 if workflow else max(3, sum(t["slots"] for t in plan.values()))
     ):
         raise ValueError(
             "Choose a positive check count within the available slots or default three"
         )
+    flow = {}
+    if workflow and previous and gpu_prepare:
+        # An earlier charge alone is not evidence that the cache still exists.
+        candidate = run["work"].get("reused_prefix") or run["work"]["steps"].get(
+            "delta"
+        )
+        if (
+            candidate
+            and candidate["state"] == "done"
+            and candidate["parent"] == thread
+            and candidate["anchor"] == anchor
+            and candidate["target"] in plan
+            and not plan[candidate["target"]]["copy_cc"]
+        ):
+            receipt = await api("copy", thread=thread, job=candidate["job"])
+            team_prefix.delivery(candidate, receipt)
+            if receipt.get("present") is True and receipt["status"] == "posted":
+                flow["reuse_prefix"] = {
+                    k: candidate[k]
+                    for k in (
+                        "job",
+                        "anchor",
+                        "parent",
+                        "preparation",
+                        "target",
+                        "source",
+                        "prefix",
+                        "tokens",
+                        "size",
+                        "full",
+                        "limit",
+                        "state",
+                    )
+                }
+    if workflow:
+        import team_flow
+
+        flow.update(
+            team_flow.approval(
+                checks,
+                mode,
+                helpers or [],
+                serial,
+                bool(snapshot and mode == "read" and lead == "local" and not expect),
+            )
+        )
     return db.create(
         {
+            **flow,
             "home": db.HOME,
             "project": project,
             "snapshot": snapshot,
@@ -301,6 +360,8 @@ class Run:
         self.check()
         if name in self.steps:
             raise ValueError("Duplicate step")
+        if FLOW_ATTEMPT.get():
+            args["flow_attempt"] = FLOW_ATTEMPT.get()
         self.steps[name] = job = dict(start=time.time(), state="submitted", **args)
         self.save()
         return job
@@ -545,6 +606,20 @@ class Run:
             )
 
     async def prepare_gpu(self, target):
+        if reuse := self.s.get("reuse_prefix"):
+            receipt = await api("copy", thread=self.parent, job=reuse["job"])
+            team_prefix.delivery(reuse, receipt)
+            if (
+                receipt.get("present") is not True
+                or receipt["status"] != "posted"
+                or reuse["target"] != target
+            ):
+                raise ScopeChanged(
+                    "Prepared checkpoint is unavailable. Preview a new transfer."
+                )
+            self.w["reused_prefix"] = reuse
+            self.save()
+            return
         gpu = self.s["gpu"]
         await self.price(gpu)
         await self.branch(
@@ -623,7 +698,7 @@ class Run:
         if gpu:
             options["prepare_for"] = target
         elif cpu and self.s.get("gpu_prepare"):
-            delta = self.steps["delta"]
+            delta = self.w.get("reused_prefix") or self.steps["delta"]
             if delta["state"] != "done" or delta["target"] != target:
                 raise ValueError("Unconfirmed CPU prefix")
             options["prepared"] = delta["job"]
@@ -693,8 +768,7 @@ class Run:
         self.finish(job, answer=response)
         return response
 
-    async def investigate(self):
-        question = self.s["question"]
+    async def instructions(self):
         count = self.s.get("checks", 3)
         roles = list(ROLES[:count]) + [f"independent-{i}" for i in range(3, count)]
         plan = await self.lead(
@@ -712,6 +786,17 @@ class Run:
             and all(isinstance(v, str) and 0 < len(v) <= 120 for v in checks)
         ):
             checks = [DEFAULTS[i % len(DEFAULTS)] for i in range(count)]
+        return roles, checks
+
+    def prompt(self, check):
+        question = self.s["question"]
+        task = question if len(question) <= 350 else "Use the saved brief."
+        if self.s.get("snapshot") and self.s["mode"] != "read":
+            task = "Which exact original source lines require changing for the saved request? Quote them, with filenames. Do not edit or acknowledge."
+        return task + "\n" + check + " Be concise."
+
+    async def investigate(self):
+        roles, checks = await self.instructions()
         assigned = self.w.setdefault("assign", {})
         loads = {name: 0 for name in self.available}
         for role in roles:
@@ -735,15 +820,12 @@ class Run:
         self.save()
         tasks = []
         for role, check in zip(roles, checks):
-            task = question if len(question) <= 350 else "Use the saved brief."
-            if self.s.get("snapshot") and self.s["mode"] != "read":
-                task = "Which exact original source lines require changing for the saved request? Quote them, with filenames. Do not edit or acknowledge."
             tasks.append(
                 self.worker(
                     role,
                     role,
                     self.w["assign"][role],
-                    task + "\n" + check + " Be concise.",
+                    self.prompt(check),
                 )
             )
         tasks.extend(self.delegate(host) for host in self.s["helpers"])
@@ -751,6 +833,10 @@ class Run:
         errors = [r for r in results if isinstance(r, Exception)]
         if errors:
             raise next((e for e in errors if not isinstance(e, Pending)), errors[0])
+        await self.review(roles, results)
+
+    async def review(self, roles, results):
+        question = self.s["question"]
         evidence = list(results)
         expected = self.s["expect"]
         if expected:
@@ -908,12 +994,36 @@ class Run:
             ):
                 raise ScopeChanged("Project registration changed. Preview again.")
             team_git.validate(s["snapshot"], s["mode"])
+        if s.get("workflow"):
+            import team_flow
+
+            await team_flow.execute(self)
+            self.check()
+            self.save("completed")
+            return
+        await self.context()
+        await self.preparation()
+        if not self.w.get("answer"):
+            await self.investigate()
+        await self.accept()
+        self.check()
+        self.save("completed")
+
+    async def context(self):
+        import team_git
+
+        s = self.s
         self.parent, self.anchor = s["parent"], s["anchor"]
         if not self.parent:
             text = s["question"] + "\n" + s["excerpt"]
             if s["snapshot"] and s["lead"] == "local":
                 text += "\n" + team_git.material(s["snapshot"])
             self.parent, self.anchor = await self.seed(text)
+        self.w["context"] = [self.parent, self.anchor]
+        self.save()
+        return self.w["context"]
+
+    async def preparation(self):
         if not self.w.get("ready"):
             for target, entry in self.available.items():
                 await self.prepare(target, entry)
@@ -927,8 +1037,11 @@ class Run:
         }
         if not self.available and not self.w.get("answer"):
             raise ScopeChanged("No approved prepared reader is currently available")
-        if not self.w.get("answer"):
-            await self.investigate()
+
+    async def accept(self):
+        import team_git
+
+        s = self.s
         if (
             s["mode"] == "read"
             and s["snapshot"]
@@ -946,8 +1059,6 @@ class Run:
             ):
                 raise ValueError("Resolve inconclusive evidence before editing")
             await team_git.deliver(self)
-        self.check()
-        self.save("completed")
 
 
 def normalize(value):
@@ -1063,4 +1174,15 @@ async def process(rid):
         uncertain = isinstance(exc, ScopeChanged) or any(
             j.get("unconfirmed") for j in run.steps.values()
         )
-        run.save("paused" if uncertain else "cancelled" if run.stopped() else "failed")
+        state = "paused" if uncertain else "cancelled" if run.stopped() else "failed"
+        run.save(state)
+        if state != "paused" and run.w.get("workflow_id"):
+            import team_flow
+
+            try:
+                team_flow.reconcile_failed(rid)
+            except (ValueError, RuntimeError) as error:
+                run.w["error"] += (
+                    ". Workflow reconciliation required. " + str(error)[:120]
+                )
+                run.save("paused")

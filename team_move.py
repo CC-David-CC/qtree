@@ -26,6 +26,21 @@ def inspect(name):
         archived = con.execute(
             "SELECT COUNT(*) FROM archives WHERE project=?", (name,)
         ).fetchone()[0]
+    from qtree_flow import Journal
+
+    with Journal(db.ROOT / "workflows") as journal:
+        workflows = journal.db.execute(
+            """
+            SELECT rid,state,reserved,EXISTS(
+                SELECT 1 FROM attempts a WHERE a.rid=r.rid AND a.state IN ('active','unknown')
+            ) AS unsettled FROM runs r WHERE project=?""",
+            (name,),
+        ).fetchall()
+    blocked = [
+        r["rid"]
+        for r in workflows
+        if r["unsettled"] or r["reserved"] or r["state"] in db.ACTIVE
+    ]
     repo = policy["repo"]
     return {
         "project": name,
@@ -35,7 +50,9 @@ def inspect(name):
         "dirty": bool(git.git(repo, "status", "--porcelain")),
         "runs": len(rows),
         "archived": archived,
-        "blockers": [r["id"] for r in rows if r["state"] in (*db.ACTIVE, "paused")],
+        "workflows": len(workflows),
+        "blockers": blocked
+        + [r["id"] for r in rows if r["state"] in (*db.ACTIVE, "paused")],
         "writers": policy.get("writers", []),
         "reconfigure_publish": bool(policy["remote"]),
     }
@@ -79,7 +96,10 @@ def pack(name, directory):
         raise ValueError(
             "Project changed during export. Keep it frozen and repeat to a fresh location."
         )
+    from qtree_flow.transfer import export_project
+
     manifest = {
+        "workflows": export_project(db.ROOT / "workflows", name),
         "schema": 1,
         "project": name,
         "home": db.HOME,
@@ -152,6 +172,10 @@ def restore(name, directory, repo, expected):
         delivery = record["work"].get("delivery")
         if delivery:
             git.git(repo, "cat-file", "-e", delivery["commit"] + "^{commit}")
+    if "workflows" in data:
+        from qtree_flow.transfer import import_project
+
+        import_project(db.ROOT / "workflows", name, data["workflows"])
     with db.database() as con:
         con.execute("BEGIN IMMEDIATE")
         con.execute(
@@ -189,6 +213,9 @@ def command(action, name, **data):
     if action == "activate":
         if info["dirty"] or info["blockers"]:
             raise ValueError("Inspect unresolved changes before activation")
+        from qtree_flow.transfer import activate
+
+        activate(db.ROOT / "workflows", name)
         db.put("frozen", name, False)
         return inspect(name)
     return info
