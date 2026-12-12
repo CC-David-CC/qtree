@@ -10,6 +10,7 @@ from uuid import UUID
 
 import fleet
 import team_store as db
+import team_prefix
 
 ROLES = ("extract", "verify", "challenge")
 DEFAULTS = (
@@ -72,6 +73,7 @@ async def preview(
     workers=None,
     gpu=None,
     warm=False,
+    gpu_prepare=False,
     copies=True,
     excerpt="",
     mode="read",
@@ -147,6 +149,8 @@ async def preview(
         anchor, gpu = placement["turn_id"], placement["worker_group"]
         if previous_anchor and anchor != previous_anchor:
             raise ValueError("The saved checkpoint has advanced")
+    if gpu_prepare:
+        gpu = team_prefix.source(groups, workers, gpu, warm, copies)
     gpu = gpu or "qwen4-llm-49-gpu"
     if not gpu.endswith("-gpu"):
         raise ValueError("Choose a GPU for the saved turn")
@@ -222,6 +226,8 @@ async def preview(
             "checks": checks,
             "prices": prices,
             "warm": warm,
+            "gpu_prepare": gpu_prepare,
+            "delta_limit": team_prefix.DELTA_LIMIT if gpu_prepare else 0,
             "copies": copies,
             "mode": mode,
             "expect": expect,
@@ -242,6 +248,8 @@ def verify(job, row):
     if row["status"] == "completed":
         if not row.get("turn") or not (row.get("answer") or "").strip():
             raise ValueError("Missing settled worker answer")
+        if job.get("prepare_for") or job.get("prepared"):
+            team_prefix.check(job, row)
         if job["kind"] in ("cpu", "warm"):
             restored = sum(
                 row.get(k) or 0 for k in ("host_ram", "local_disk", "resident")
@@ -360,6 +368,27 @@ class Run:
                 },
             )
             return answer
+        if kind == "delta":
+            # Idempotent on the GPU child ID, including a crash after journaling
+            # intent and before the first HTTP reply. A cancellation only reads.
+            if cancel:
+                r = await api("copy", thread=job["parent"], job=job["job"])
+            else:
+                r = await api(
+                    "copy-prefix",
+                    thread=job["parent"],
+                    job=job["job"],
+                    preparation=job["preparation"],
+                    max_cc=job["limit"],
+                )
+            team_prefix.delivery(job, r)
+            if r["status"] == "held":
+                raise Pending()
+            if r["status"] != "posted":
+                self.update(job, state="failed", error="Transfer declined", cc=0)
+                raise ValueError("GPU instruction transfer declined")
+            self.finish(job, cc=r["charged_cc"])
+            return
         if kind == "copy":
             r = await api("copy", thread=job["parent"], job=job["job"])
             if r["turn"] != job["anchor"] or r["target"] != job["target"]:
@@ -386,6 +415,13 @@ class Run:
             k: row.get(k)
             for k in ("resident", "local_disk", "host_ram", "evaluated", "accepted")
         }
+        if job.get("prepare_for") or job.get("prepared"):
+            usage.update(
+                {
+                    k: row.get(k)
+                    for k in ("side_proof", "receipt_hash", "slot", "finish")
+                }
+            )
         if row["status"] != "completed":
             self.update(job, state="failed", error=row["status"], cc=row["charged_cc"])
             raise ValueError("Worker " + row["status"])
@@ -497,6 +533,8 @@ class Run:
                     max_cc=limit,
                 )
                 await self.settle(job)
+        if self.s.get("gpu_prepare"):
+            await self.prepare_gpu(target)
         if self.s["warm"]:
             await self.worker(
                 "warm-" + target,
@@ -506,15 +544,48 @@ class Run:
                 warm=True,
             )
 
+    async def prepare_gpu(self, target):
+        gpu = self.s["gpu"]
+        await self.price(gpu)
+        await self.branch(
+            "prepare-gpu", "prepare", target, "Prepare the saved CPU branch.", gpu=True
+        )
+        step = self.steps["prepare-gpu"]
+        proof = step["side_proof"]
+        if "delta" not in self.steps:
+            if proof["size"] > self.s["delta_limit"] * team_prefix.MIB:
+                raise ScopeChanged("Changed data exceeds the approved transfer limit")
+            self.intent(
+                "delta",
+                role="instructions",
+                kind="delta",
+                target=target,
+                job=team_prefix.move_id(step["job"]),
+                parent=self.parent,
+                anchor=self.anchor,
+                preparation=step["job"],
+                source=gpu,
+                limit=self.s["delta_limit"],
+                prefix=proof["prefix"],
+                size=proof["size"],
+                full=proof["full"],
+                tokens=proof["shared"] + proof["base"],
+            )
+        await self.settle(self.steps["delta"])
+
     async def worker(self, name, role, target, question, warm=False):
         # The reader may be restoring its prefix. Serialize siblings on one reader,
         # while distinct hosts continue in parallel.
         slots = self.available.get(target, {}).get("slots", 1)
-        if slots > 1 and not any(
-            j.get("target") == target
-            and j.get("kind") in ("cpu", "warm")
-            and j["state"] == "done"
-            for j in self.steps.values()
+        if (
+            slots > 1
+            and not self.s.get("gpu_prepare")
+            and not any(
+                j.get("target") == target
+                and j.get("kind") in ("cpu", "warm")
+                and j["state"] == "done"
+                for j in self.steps.values()
+            )
         ):
             async with self.locks.setdefault(("cold", target), asyncio.Lock()):
                 if not any(
@@ -528,7 +599,7 @@ class Run:
         async with self.locks.setdefault(target, asyncio.Semaphore(slots)), self.budget:
             return await self.branch(name, role, target, question, warm)
 
-    async def branch(self, name, role, target, question, warm=False):
+    async def branch(self, name, role, target, question, warm=False, *, gpu=False):
         if name in self.steps:
             return await self.settle(self.steps[name])
         self.check()
@@ -546,7 +617,17 @@ class Run:
                 if limit is not None and branch["hold_cc"] > limit:
                     raise ScopeChanged("Warm-up price changed")
                 prep = branch["quote"], branch["hold_cc"]
-        kind = "warm" if warm else "cpu" if cpu else "gpu"
+        kind = "gpu" if gpu or not cpu else "warm" if warm else "cpu"
+        paid_target = self.s["gpu"] if gpu else target
+        options, evidence = {}, {}
+        if gpu:
+            options["prepare_for"] = target
+        elif cpu and self.s.get("gpu_prepare"):
+            delta = self.steps["delta"]
+            if delta["state"] != "done" or delta["target"] != target:
+                raise ValueError("Unconfirmed CPU prefix")
+            options["prepared"] = delta["job"]
+            evidence.update(prefix=delta["prefix"], shared=delta["tokens"] - saved)
         async with self.session() as client:
             parent = await fleet.read_thread(client, self.parent)
             child = await fleet.branch(
@@ -563,7 +644,9 @@ class Run:
                 name,
                 role=role,
                 kind=kind,
-                target=target,
+                target=paid_target,
+                **options,
+                **evidence,
                 parent=self.parent,
                 anchor=self.anchor,
                 job=child,
@@ -576,7 +659,8 @@ class Run:
                 job=child,
                 turn=self.anchor,
                 kind=kind,
-                target=target,
+                target=paid_target,
+                **options,
             )
             self.check()
             try:
@@ -801,6 +885,10 @@ class Run:
                 self.available[t] = dict(
                     entry, slots=min(entry.get("slots", 1), g.get("slots", 1))
                 )
+        if s.get("gpu_prepare"):
+            team_prefix.source(
+                catalog, list(self.available), s["gpu"], s["warm"], s["copies"]
+            )
         if s.get("workers") and not self.available and not self.w.get("answer"):
             raise ScopeChanged("No approved readers available. Preview again.")
         if s["mode"] == "assignment":

@@ -277,8 +277,14 @@ def summary(row):
                 + ("s" if entry.get("slots", 1) != 1 else "")
                 + " · copy "
                 + ("1 CC/MiB rounded up" if copy is None else f"{copy} CC")
-                + " · prepare "
+                + " · CPU warm-up "
                 + ("metered up to quoted hold" if warm is None else f"≤ {warm} CC")
+            )
+        if spec.get("gpu_prepare"):
+            lines.append(
+                "GPU prepares shared instructions once at listed token rates. "
+                f"Changed data costs 1 CC/MiB rounded up, up to {spec['delta_limit']} CC. "
+                "Requires the same parent. No automatic fallback."
             )
         if spec["helpers"]:
             lines.append("Separate GPU brief on " + ", ".join(spec["helpers"]))
@@ -294,11 +300,28 @@ def summary(row):
             )
     for k, j in work["steps"].items():
         lines.append(f"{k} · {j['target']} · {j['state']} · {j.get('cc', '–')} CC")
+        if j.get("side_proof") and j.get("state") == "done":
+            s = j["side_proof"]
+            lines.append(
+                f"  {s['base']:,} parent + {s['shared']:,} shared · "
+                f"{s['question']:,} question · {j['evaluated']:,} evaluated"
+            )
+            lines.append(
+                f"  Prefix {s['prefix'][:12]} · reader {j['slot']} · receipt {j['receipt_hash'][:12]}"
+            )
+        if j.get("kind") == "delta" and j["state"] == "done":
+            lines.append(
+                f"  {j['size']:,} bytes sent · {j['full']:,} rebuilt · verified {j['prefix'][:12]}"
+            )
         if j.get("kind") == "cpu" and j.get("state") == "done":
             reused = sum(j.get(k) or 0 for k in ("resident", "host_ram", "local_disk"))
             lines.append(
                 f"  {reused:,} reused · {j['evaluated']:,} new · {j['seconds']}s"
             )
+            if j.get("finish") == "length" or (
+                not j.get("finish") and j.get("accepted") == 128
+            ):
+                lines.append("  Output limit reached. Check the source evidence.")
             lines.append("  " + j["answer"])
     for part, t in work.get("tasks", {}).items():
         lines.append(
@@ -396,6 +419,8 @@ async def ui(data):
         question = question.removeprefix("--edit ")
         if mode == "edit" and not current:
             raise ValueError("Choose a registered project with /project NAME first")
+        gpu_prepare = question.startswith("--gpu-prepare ")
+        question = question.removeprefix("--gpu-prepare ")
         checks = None
         if question.startswith("--checks "):
             fields = question.split(maxsplit=2)
@@ -405,7 +430,7 @@ async def ui(data):
             question = fields[2]
         if question.startswith("--") and not question.startswith(("--on ", "--from ")):
             raise ValueError(
-                "Use /fanout [--openai] [--edit] [--checks N] [--on HOST[,HOST]] [--from RUN_ID] QUESTION"
+                "Use /fanout [--openai] [--edit] [--gpu-prepare] [--checks N] [--on HOST[,HOST]] [--from RUN_ID] QUESTION"
             )
         previous = None
         workers = None
@@ -434,6 +459,7 @@ async def ui(data):
             workers=workers,
             source="native",
             warm=bool(a.get("warm")),
+            gpu_prepare=gpu_prepare,
         )
     else:
         rid = a.get("run") or arg
@@ -452,7 +478,7 @@ async def ui(data):
                 proof=row["proof"],
             )
         ]
-        if spec.get("source") == "native":
+        if spec.get("source") == "native" and not spec.get("gpu_prepare"):
             items.append(
                 option(
                     "Preview without warming"
@@ -642,6 +668,7 @@ def parser():
             c.add_argument("--cpu", dest="workers", action="append")
             c.add_argument("--helper", dest="helpers", action="append")
             c.add_argument("--warm", action="store_true")
+            c.add_argument("--gpu-prepare", action="store_true")
             c.add_argument("--no-copy", dest="copies", action="store_false")
             c.add_argument("--expect")
             c.add_argument("--checks", type=int)

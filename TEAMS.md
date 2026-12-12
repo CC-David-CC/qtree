@@ -16,6 +16,7 @@ You can close the terminal. The home has to stay awake.
 | Return team work to this Surface | `/project local` |
 | Check the home or see saved runs | `/team` → **Team runs** |
 | Ask only selected readers | `/fanout --on llm-49,llm-60 QUESTION` |
+| Prepare once on an enabled GPU | `/fanout --gpu-prepare --checks 2 --on r730 QUESTION` |
 | Ask the CPU on r730 three ways | `/fanout --on r730 QUESTION` |
 | Reopen a result | `/result RUN_ID` or select a team run |
 | Reuse the same base | **Use this saved turn again** → type the new question |
@@ -55,10 +56,67 @@ WebOS checks for a matching verified copy before transferring. Same-host
 readers use local storage. Remote readers can reuse one transfer for many
 branches. Each answer and restore has its own receipt. A GPU save ends
 before the new branch instructions. A cold reader has to process those
-instructions. A warm reader can reuse them until eviction. The experimental
-GPU-prepared side prefix is described in
-[the lab](https://github.com/CC-David-CC/app-server-play/blob/main/research/GPU-SIDE.md).
-Live runs currently use WebOS parent transfers.
+instructions. A warm reader can reuse them until eviction. These remain the defaults.
+
+## Prepare shared instructions on the GPU
+
+Choose a registered project and one remote CPU group. For example, on the
+tested route, start a project investigation from any linked Qcodex client.
+
+```text
+/project field-guide
+/fanout --gpu-prepare --checks 2 --on r730 Quote the current approved batch and quantity. Exclude superseded records. Give two short lines only.
+/result RUN_ID
+```
+
+To reuse the saved parent on that host, add `--from RUN_ID` immediately
+after the host name and give a new question. The preview should show
+**copy 0 CC** if the remote parent is still present. The GPU preparation
+and changed data transfer have their own prices. Each new approved run can
+buy these steps again. Reopening a result costs zero CC.
+
+For code, use `/fanout --edit --gpu-prepare --checks 2 --on r730 REQUEST`
+on a registered project with tests. Workers push only task branches to
+the configured exchange. Review the integration commit on the project home.
+
+On one short, matched two-question test these preparation and CPU
+steps took 56 seconds and cost 1,183 CC. The original path took 174
+seconds and cost 436 CC. The lead and verification steps are separate.
+Choose the extra preparation when parallel work justifies its cost.
+
+The API advertises eligible GPU sources for each CPU. With a fresh project
+the controller uses the unique eligible GPU. A saved thread must already
+use an eligible source. For a CLI preview, use `qtree fanout --project NAME
+--gpu-prepare --gpu qwen4-llm-60-gpu --cpu qwen4-r730-cpu --checks 2 QUESTION`.
+CPU warming and GPU preparation are mutually exclusive. The changed data
+limit is 512 CC per run at 1 CC per started MiB. This limit covers only
+the changed data. Parent delivery, GPU work and answers are separate.
+
+### Reading the evidence
+
+1. Find `prepare-gpu`. The GPU reads the saved conversation and evaluates the
+   shared instructions once. It generates zero output tokens.
+2. Find `delta`. The receiver verifies the local parent and rebuilds the
+   new file. The display compares bytes sent with the full reconstructed size.
+3. Check that each reader shows the same prefix digest, that reused input
+   equals parent plus shared, and that evaluated input equals the question.
+   The question count includes its chat template ending. Output tokens are
+   counted separately. A follow-up is another visible question.
+4. Use the source lines or the integration commit and checks to evaluate the
+   answer. Token reuse alone says nothing about factual correctness.
+   A length warning means an individual response may be incomplete.
+
+The home checks the settled counters and prefix identity against WebOS.
+WebOS authenticates worker receipts. The terminal shows short digest labels.
+`qtree result --json RUN_ID` includes the full identifiers and receipt digests.
+Keep the JSON private. A digest by itself cannot authenticate a worker.
+
+After a disconnect, use `/result RUN_ID` on a linked Surface. The home
+records durable job IDs before dispatch. It can collect accepted answers
+after restarting. A missing receipt can leave work paused. Check existing
+jobs before starting a new run. The controller never substitutes an
+unapproved cold read. For the established path, omit `--gpu-prepare` on
+the next preview. See the [live tests and longer experiments](https://github.com/CC-David-CC/app-server-play/blob/main/research/GPU-SIDE.md).
 
 ## Project home setup
 
