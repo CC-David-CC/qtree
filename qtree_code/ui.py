@@ -1,0 +1,305 @@
+"""Qcodex /team navigation and explicit previews."""
+
+from qtree_flow.policies import canonical
+
+from . import service
+
+JOBS = {
+    "fix": "Fix bug",
+    "build": "Build feature",
+    "research": "Research",
+    "review": "Review changes",
+}
+VIEWS = {
+    "files": "Files",
+    "symbols": "Symbols",
+    "calls": "Calls",
+    "imports": "Dependencies",
+    "tests": "Tests",
+    "coverage": "Measured coverage",
+    "changes": "Git changes",
+    "history": "Git history",
+    "issues": "Unresolved links",
+}
+
+
+def options():
+    from team import option
+
+    return [
+        option("Explore code", "Tree, symbols and evidence", op="team-code-map"),
+        *[
+            option(
+                label,
+                "Describe the job and review the preview",
+                draft=f"/fanout --{job} ",
+            )
+            for job, label in JOBS.items()
+        ],
+        option(
+            "Workflow history",
+            "Review branches, confirmations and results",
+            op="team-code-history",
+        ),
+    ]
+
+
+def describe(row, lines):
+    v = row["code"]
+    lines.extend(
+        [
+            v["brief"],
+            "Base "
+            + v["base"]
+            + (" compared with " + v["compare"] if v["compare"] else ""),
+            "Stage " + v.get("stage", "preview"),
+            "Workers " + ", ".join(v["workers"]),
+        ]
+    )
+    if row["state"] == "preview":
+        lines.extend(
+            [
+                "Opt-in project workflow · branch only · no merge or push",
+                "Approved sources " + ", ".join(v["read"]),
+                "Write scope " + (", ".join(v["paths"]) or "read only"),
+                "Full checks " + canonical(v["checks"]),
+                "Up to two attempts per part, each with at most two read batches.",
+                "Limit per call "
+                + str(v["per_request"])
+                + " CC · run maximum "
+                + str(row["scope"]["costs"]["upper_cc"])
+                + " CC",
+                "Rates per 1,000 tokens " + canonical(row["scope"]["costs"]["rates"]),
+            ]
+        )
+        for worker, binding in v["parents"].items():
+            lines.append(
+                worker
+                + " · prepared "
+                + (", ".join(binding["paths"]) if binding else "instructions only")
+            )
+        if v["openai"]:
+            lines.append(
+                "OpenAI " + v["codex"][0] + " · separate review required before sending"
+            )
+    if row["state"] == "preview" or row.get("reason") == "signal:examplesApproval":
+        for p in v["requirements"]:
+            lines.append(p.get("path", "") + " · " + p["goal"])
+            for x in p.get("examples", []):
+                lines.append(
+                    "  "
+                    + p.get("target", "")
+                    + " "
+                    + canonical(x["args"])
+                    + " "
+                    + canonical(x.get("kwargs", {}))
+                    + " → "
+                    + canonical(x["expected"])
+                )
+            if p.get("required"):
+                lines.append("  Required text " + canonical(p["required"]))
+            if p.get("checks"):
+                lines.append("  " + canonical(p["checks"]))
+    if v.get("sharing"):
+        lines.extend(
+            [
+                "OpenAI " + v["codex"][0] + " · exact project request",
+                v["sharing"]["prompt"],
+                "Request digest " + v["sharing"]["hash"],
+            ]
+        )
+    result = v.get("result")
+    if isinstance(result, dict):
+        lines.append("Decision · " + result.get("status", "not verified"))
+        if result.get("branch"):
+            lines.extend([result["branch"], result["commit"]])
+        if "baseline" in result:
+            for b in result["baseline"]:
+                if "path" in b:
+                    lines.append(
+                        b["path"]
+                        + (
+                            " · failed before"
+                            if any(x["reproduced"] for x in b["results"])
+                            else " · unchanged"
+                        )
+                    )
+        for check in result.get("suite", []) + result.get("checks", []):
+            lines.append(
+                ("Passed " if check["passed"] else "Failed ")
+                + (
+                    "checks"
+                    if check["tests"] is None
+                    else str(check["tests"]) + " tests"
+                )
+                + " · "
+                + " ".join(check["command"])
+            )
+        if "findings" in result:
+            lines.append("Quotes checked against Git. Interpretations require review.")
+            for f in result["findings"]:
+                lines.extend(
+                    [
+                        f["severity"]
+                        + " · "
+                        + f["interpretation"]
+                        + " · "
+                        + f["claim"],
+                        f["path"] + ":" + str(f["line"]) + "  " + f["quote"],
+                    ]
+                )
+        for text in result.get("unresolved", []):
+            lines.append("Unresolved · " + str(text))
+        if result.get("reason"):
+            lines.append(result["reason"])
+    return "\n".join(lines)
+
+
+async def menu_for(a, project):
+    from team import menu, option
+    from team_workflows import ui_text
+
+    if not project:
+        raise ValueError("Select a project with /project NAME first")
+    op = a["op"]
+    arg = a.get("args", "").strip()
+    rid = a.get("run")
+    if op == "fanout":
+        fields = arg.split(maxsplit=1)
+        job = fields[0][2:]
+        if len(fields) < 2:
+            raise ValueError("Add a description after --" + job)
+        text = fields[1]
+        params = {}
+        if text.startswith("--from "):
+            fields = text.split(maxsplit=2)
+            if len(fields) != 3:
+                raise ValueError("Use --from WORKFLOW_ID and a description")
+            params["base_run"] = fields[1]
+            text = fields[2]
+        if text.startswith("--serial "):
+            params["serial"] = True
+            text = text[9:]
+        if text.startswith("--external "):
+            params["external"] = True
+            text = text[11:]
+        row = await service.preview(project, job, text, **params)
+        return menu(
+            "Review " + JOBS[job].lower(),
+            row["rid"],
+            [
+                option(
+                    "Approve workflow",
+                    "Run the displayed plan",
+                    op="team-flow-approve",
+                    run=row["rid"],
+                    proof=row["proof"],
+                )
+            ],
+            body=ui_text(row),
+        )
+    if op == "team-code-history":
+        rows = await service.request(project, "list")
+        items = [
+            option(r["name"] + " · " + r["state"], r["rid"], op="result", args=r["rid"])
+            for r in rows
+            if "code" in r
+        ]
+        return (
+            menu("Workflow history", project, items)
+            if items
+            else {"body": "No project workflows yet."}
+        )
+    if op == "team-code-view":
+        from .viewer import start
+
+        return {
+            "body": "Private viewer on this machine. Link expires in 15 minutes.\n"
+            + start(project, rid)
+        }
+    if op == "team-code-map":
+        data = await service.query(project, "summary", rid=rid)
+        items = [
+            option(
+                "Open interactive viewer",
+                "Private local window",
+                op="team-code-view",
+                run=rid,
+            )
+        ]
+        for k, label in VIEWS.items():
+            items.append(
+                option(label, "Inspect " + k, op="team-code-query", run=rid, kind=k)
+            )
+        return menu(
+            "Explore code",
+            project + " · " + data["revision"][:12],
+            items,
+            body=canonical(data["counts"]) + "\n" + "\n".join(data["issues"]),
+        )
+    if op == "team-code-query":
+        kind = a["kind"]
+        params = {k: a[k] for k in ("path", "line", "term", "offset") if k in a}
+        data = await service.query(project, kind, rid=rid, limit=20, **params)
+        items = []
+        body = []
+        for x in data["items"]:
+            if kind == "source":
+                body.append(str(x["line"]) + "  " + x["text"])
+            elif isinstance(x, dict) and x.get("path") and x.get("status") != "deleted":
+                items.append(
+                    option(
+                        x.get("name", x["path"]),
+                        x["path"]
+                        + " · "
+                        + str(x.get("line", 1))
+                        + " "
+                        + x.get("proof", ""),
+                        op="team-code-query",
+                        kind="source",
+                        path=x["path"],
+                        line=x.get("line", 1),
+                        run=rid,
+                    )
+                )
+                if kind == "changes":
+                    body.append(x["diff"][:1300])
+            else:
+                body.append(canonical(x)[:1300])
+        if len(data["items"]) == 20:
+            items.append(
+                option(
+                    "More", "Next page", **{**a, "offset": params.get("offset", 0) + 20}
+                )
+            )
+        items.append(option("Back to map", project, op="team-code-map", run=rid))
+        return menu(
+            "Code · " + kind,
+            data["revision"][:12],
+            items,
+            body="\n".join(body)
+            or ("No entries" if not data["items"] else "Select an entry."),
+        )
+    raise ValueError("Unknown code action")
+
+
+def completed(row):
+    from team import menu, option
+    from team_workflows import ui_text
+
+    rid = row["rid"]
+    items = [
+        option("Explore this revision", "Map and evidence", op="team-code-map", run=rid)
+    ]
+    result = row["code"]["result"] or {}
+    if isinstance(result, dict) and result.get("branch"):
+        for job in ("review", "research", "build"):
+            items.append(
+                option(
+                    JOBS[job] + " from branch",
+                    result["branch"],
+                    draft=f"/fanout --{job} --from {rid} ",
+                )
+            )
+    items.append(option("Workflow history", "All project jobs", op="team-code-history"))
+    return menu("Project result", rid, items, body=ui_text(row))

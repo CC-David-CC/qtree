@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qtree · Code explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182b39;background:#f4f6f5;font:14px/1.55 system-ui,sans-serif}
+header{background:#122938;color:white;display:flex;align-items:center;gap:18px;padding:15px 22px;flex-wrap:wrap}
+header strong{font-size:17px}header span{color:#a7d9cf}header input{margin-left:auto;min-width:240px}
+main{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:calc(100vh - 67px)}
+aside{background:#fff;padding:16px;border-right:1px solid #ccd7db;overflow-wrap:anywhere}
+article{padding:18px;min-width:0}h2{font-size:16px;margin:0 0 12px}small{color:#4a6569}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #ccd7db;border-radius:6px;padding:6px 10px;cursor:pointer}
+input{color:#182b39;cursor:text}button:hover,button.on,button:focus-visible{background:#d3f5e9;border-color:#15715e}
+aside button,.list button{display:block;text-align:left;border:none;width:100%;overflow-wrap:anywhere}
+details{margin-left:10px}summary{cursor:pointer}nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.panel{border:1px solid #d4dedf;border-radius:10px;background:white;padding:16px;margin-top:14px;overflow:auto}
+#field{max-height:47vh;background:radial-gradient(#d5e2e1 1px,transparent 1px) 0 0/18px 18px,#fff}
+svg text{font:13px system-ui;fill:#142936}g[role]{cursor:pointer}g[role]:hover rect,g:focus rect{stroke-width:3}
+pre,#source{font:13px/1.65 ui-monospace,monospace;margin:0;white-space:pre;tab-size:4}
+code{display:block;padding:0 6px;border-left:3px solid transparent}code.hit{border-left-color:#14875f;background:#e5f7ec}code.selected{background:#fff0ba}
+code b{display:inline-block;width:5em;color:#5a7180;font-weight:400;cursor:pointer}#where{margin-bottom:10px;font-weight:600;overflow-wrap:anywhere}
+#note{padding-top:8px;color:#526873}#status{color:#824907}#hits{max-height:205px;overflow:auto}
+@media(max-width:720px){main{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}header input{margin:0}}
+</style>
+<header><strong>qtree</strong><b id="project">Code explorer</b><span id="revision"></span><input id="find" type="search" placeholder="Search approved code and docs" aria-label="Search approved files"></header>
+<main><aside><h2>Project tree</h2><div id="tree"></div><hr><h2>Symbols</h2><div id="symbols"></div></aside>
+<article>
+<nav><button id="graph" class="on">Connections</button><button id="diff">Changes</button><button id="log">History</button>
+<select id="relation" aria-label="Relation"><option value="calls">Calls</option><option value="imports">Imports</option><option value="type">Types</option><option value="references">References</option><option value="">All relations</option></select>
+<select id="evidence" aria-label="Evidence"><option value="">All evidence</option><option>confirmed</option><option>inferred</option><option>unresolved</option></select>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
+<label><input type="checkbox" id="coverage"> Test coverage</label></nav>
+<div id="note"></div><div id="status" role="status"></div><div id="hits" class="list"></div>
+<div class="panel" id="field"></div>
+<div class="panel"><div id="where"></div><div id="source"></div><button id="prev">Earlier lines</button> <button id="next">Later lines</button></div>
+</article></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), key=location.hash.slice(1);
+history.replaceState(null,'','/');
+const add=(parent,tag,txt)=>{let el=document.createElement(tag);el.textContent=txt;parent.append(el);return el};
+const btn=(parent,txt,fn)=>{const el=add(parent,'button',txt);el.onclick=fn;return el};
+async function read(body={}){
+ const res=await fetch('/read',{method:'POST',headers:{'Authorization':'Bearer '+key},body:JSON.stringify(body)});
+ if(!res.ok)throw Error("Map unavailable or session expired. Reopen the viewer from Qcodex.");
+ return res.json()
+}
+let m,focus,view="graph",zoom=1,lineno=1,stamp=0,start=1,offset=0;
+const covered=new Set();
+window.onunhandledrejection=e=>{$('status').textContent=e.reason.message};
+function draw(){
+ let f=$('field');f.replaceChildren();
+ for(let id of ['graph','log','diff'])$(id).classList.toggle('on',id===view);
+ if(view==='log'){for(let x of m.history)add(f,'p',x.commit.slice(0,12)+'   '+x.subject);if(!m.history.length)add(f,'p','No history in this scope.');return}
+ if(view==='diff'){
+  add(f,'h2',m.compare?m.compare.slice(0,12)+' → '+m.revision.slice(0,12):'Select a tested run to compare revisions.');
+  for(let d of m.changes){add(f,'b',d.path+' · '+d.status);add(f,'pre',d.diff+(d.truncated?'\n… excerpt':''))}return}
+ const list=m.edges.filter(e=>(e.path===focus||e.target===focus)&&(!$('relation').value||e.kind===$('relation').value)&&(!$('evidence').value||e.proof===$('evidence').value));
+ $('note').textContent=list.length+' links · Select a box to follow it. Solid lines are confirmed. Dashes show inferred or unresolved links.';
+ if(!list.length){add(f,'p','No matching links in this file. Choose another file or relation.');return}
+ const rows=list.slice(offset,offset+40);
+ const svg=(parent,name,attrs)=>{let el=document.createElementNS('http://www.w3.org/2000/svg',name);for(let [k,v] of Object.entries(attrs))el.setAttribute(k,v);parent.append(el);return el};
+ let s=svg(f,'svg',{width:880*zoom,height:rows.length*74*zoom,viewBox:'0 0 880 '+rows.length*74});
+ function box(x,y,text,path,line){
+  let g=svg(s,'g',{role:'button',tabindex:0});svg(g,'rect',{x,y,width:310,height:56,rx:8,stroke:'#488779',fill:path===focus?'#ddf5eb':'white'});
+  svg(g,'text',{x:x+11,y:y+21}).textContent=text.slice(0,42);
+  svg(g,'text',{x:x+11,y:y+42}).textContent=path?path.slice(-34)+':'+line:'Unresolved';
+  svg(g,'title',{}).textContent=text+' · '+(path||'Unknown');
+  if(path){g.onclick=()=>select(path,line);g.onkeydown=e=>{if(e.key==='Enter')g.onclick()}}
+ }
+ rows.forEach((e,i)=>{let y=i*74+4;
+  svg(s,'path',{d:'M319 '+(y+29)+' h230 l-8 -5 m8 5 l-8 5',stroke:'#457585',fill:'none','stroke-dasharray':e.proof==='confirmed'?'':'6 5'});
+  svg(s,'text',{x:433,y:y+22,'text-anchor':'middle'}).textContent=e.kind+' · '+e.proof;
+  svg(s,'text',{x:433,y:y+48,'text-anchor':'middle'}).textContent=e.source;
+  box(8,y,e.owner||'Module',e.path,e.line);box(551,y,e.name,e.target,e.at)
+ });
+ if(offset)btn(f,'Previous connections',()=>{offset-=40;draw()});
+ if(offset+40<list.length)btn(f,'More connections',()=>{offset+=40;draw()});
+}
+async function select(path,line=1){
+ if(!path)return;
+ focus=path;lineno=line;offset=0;const seq=++stamp;
+ $('symbols').replaceChildren();
+ for(const s of m.symbols.filter(x=>x.path===path))btn($('symbols'),s.name+'  ·  '+s.kind,()=>select(path,s.line)).title=s.signature;
+ for(const b of $('tree').querySelectorAll('button'))b.classList.toggle('on',b.dataset.path===path);
+ draw();
+ start=Math.max(1,line-20);
+ const res=await read({kind:'source',path,line:start,limit:100});
+ if(seq!==stamp)return;
+ $('where').textContent=path+':'+line+'  ·  '+m.revision.slice(0,12);
+ $('source').replaceChildren();
+ for(const x of res.items){
+  const c=add($('source'),'code','');
+  if($('coverage').checked&&covered.has(path+':'+x.line))c.classList.add('hit');
+  if(x.line===line)c.classList.add('selected');
+  const n=add(c,'b',x.line);n.title='Copy citation';n.onclick=()=>navigator.clipboard.writeText(path+':'+x.line+' @ '+m.revision);
+  c.append(document.createTextNode(x.text))
+ }
+ $('prev').disabled=start===1;$('next').disabled=res.items.length<100
+}
+async function init(){
+ m=await read();$('project').textContent=m.project;$('revision').textContent=m.revision.slice(0,12)+' · '+m.files.length+' files';
+ const dirs=new Map([['',$('tree')]]);
+ for(const f of m.files){
+  let parts=f.path.split('/'),name=parts.pop(),dir='';
+  for(const p of parts){let parent=dirs.get(dir);dir+='/'+p;if(!dirs.has(dir)){let d=add(parent,'details','');d.open=true;add(d,'summary',p);dirs.set(dir,d)}}
+  btn(dirs.get(dir),name,()=>select(f.path)).dataset.path=f.path
+ }
+ for(const report of m.coverage)if(report.proof==='observed')for(const [path,ls] of Object.entries(report.hits))for(const n of ls)covered.add(path+':'+n);
+ $('coverage').disabled=!covered.size;
+ $('status').textContent=[...m.issues,covered.size?'Green marks observed execution. Unmarked lines may be unmeasured.':'No measured coverage for this revision.'].join(' ');
+ for(let id of ['graph','log','diff'])$(id).onclick=()=>{view=id;draw()};
+ for(let id of ['relation','evidence'])$(id).onchange=()=>{offset=0;view='graph';draw()};
+ $('plus').onclick=()=>{zoom=Math.min(2,zoom+.15);draw()};$('minus').onclick=()=>{zoom=Math.max(.55,zoom-.15);draw()};
+ $('prev').onclick=()=>select(focus,Math.max(1,start-75));$('next').onclick=()=>select(focus,start+100);
+ $('coverage').onchange=()=>select(focus,lineno);
+ $('find').onkeydown=async e=>{if(e.key==='Enter'&&e.target.value.trim()){
+  const res=await read({kind:'search',term:e.target.value,limit:25});$('hits').replaceChildren();
+  if(!res.items.length)add($('hits'),'p','No matching lines');
+  for(const h of res.items)btn($('hits'),h.path+':'+h.line+'   '+h.text.slice(0,100),()=>select(h.path,h.line))}};
+ await select(m.files[0]?.path)
+}
+init()
+</script></html>

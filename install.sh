@@ -16,6 +16,8 @@ cp team*.py cache_status.py fleet_config.py fleet.example.toml move_quote.py sto
 mkdir -p "$target/examples/flows"
 cp examples/flows/*.json "$target/examples/flows/"
 mkdir "$target/qtree_flow" "$target/qtree_harness" "$target/examples/harness"
+mkdir "$target/qtree_code"
+cp qtree_code/*.py qtree_code/*.html qtree_code/*.js "$target/qtree_code/"
 cp qtree_harness/*.py "$target/qtree_harness/"
 cp examples/harness/*.json "$target/examples/harness/"
 cp qtree_flow/*.py "$target/qtree_flow/"

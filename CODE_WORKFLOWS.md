@@ -1,0 +1,251 @@
+# Project workflows and code maps
+
+The Surface is the control panel. The project home remembers the job,
+schedules the workers and tests the changes. Each writer has a specific
+question or one proposed edit. The home decides what passes. Closing
+Qcodex after approval leaves the coordinator running.
+
+## Try the four jobs
+
+In Qcodex, select a registered project with `/project number-lab` and open
+`/team`. A preview shows the revision, files, worker groups, CC ceilings,
+rates and checks. Review the registered requirements even if the brief
+looks familiar. A profile names the work this project can accept.
+
+| Job | Example | What to look for |
+|---|---|---|
+| Fix bug | `/fanout --fix Correct the three Number Lab failures` | Reproduced failures, isolated proposals, a tested branch and unchanged original checkout |
+| Build feature | `/fanout --build Add a configurable starting number` | A pause to confirm examples, then implementation, documentation and checks |
+| Research | `/fanout --research Explain duplicate detection` | Independent findings, exact source lines, interpretations and gaps |
+| Review changes | `/fanout --review Check compatibility and tests` | Pinned diff, affected callers, ranked observations, actual test outcomes and unresolved risks |
+
+Number Lab starts broken. **Fix it first.** Open **Workflow history**,
+select the successful fix and choose **Build feature from branch**. That
+fills in the right `--from` argument. A build requires a passing baseline.
+The original guide is protected by an exact-text test, so the feature adds
+`USAGE.md`. Review the resulting branch from its result menu. Use
+`/result wf-…` in the same project to revisit a job. A fresh review without
+a run uses the configured comparison commit or the first parent of HEAD.
+Select a branch for a repository with just one commit.
+
+Use `/fanout --research --serial QUESTION` for one writer at a time. To pin
+one particular worker, use the CLI below. The optional argument order is
+`--from RUN`, `--serial`, then `--external`. External research uses only
+operator-registered text snapshots under `external/`. No worker can supply
+a URL, executable, new repository or arbitrary revision.
+
+### Explore a revision
+
+**Explore code** opens the current committed files. **Explore this revision**
+on a tested result opens the delivered commit. Select a symbol or file
+to read its source. **Open interactive viewer** starts a local server on
+the initiating Surface. If a browser does not open automatically, use the
+displayed private link on that machine. The link expires in 15 minutes.
+Keep it private. The viewer uses a random access token, loopback binding,
+same-origin requests, no persistent browser storage and the existing
+authenticated home connection. It exposes read operations only.
+
+Search, expand folders, follow connected symbols, filter by relationship
+or provenance, change zoom, and compare the diff and history. Clicking a
+line number copies a citation. **Test coverage** highlights executed lines
+for this revision. A blank line in that overlay makes no statement about
+whether a test is missing.
+
+| Label | Meaning |
+|---|---|
+| Confirmed | A language service resolved the reference to a location in the approved files |
+| Inferred | Syntax found a unique plausible name or module match |
+| Unresolved | The evidence was ambiguous, incomplete or outside the scope |
+| Observed | A successful instrumented check reported execution |
+
+### App and CLI examples
+
+Run the following on a linked client. Save the run ID and approval proof
+from the preview. Each preview is inert until explicitly approved.
+
+```sh
+qtree code --project number-lab map
+qtree code --project number-lab map callers --params '{"term":"make"}'
+qtree code --project number-lab fix 'Repair the failing requirements'
+qtree code --project number-lab approve RUN PROOF
+qtree code --project number-lab status RUN
+qtree code --project number-lab view --run RUN
+qtree code --project number-lab build 'Add a configurable start' --base-run FIX_RUN
+qtree code --project number-lab approve BUILD_RUN PROOF
+qtree code --project number-lab status BUILD_RUN
+qtree code --project number-lab confirm BUILD_RUN CONFIRMATION examplesApproval yes
+qtree code --project number-lab review 'Check the changed behavior' --base-run BUILD_RUN
+qtree code --project number-lab research 'Explain duplicate detection' --base-run FIX_RUN --serial --workers qwen4-llm-60-gpu --max-cc 20000
+qtree code --project number-lab audit RUN --live
+qtree code --project number-lab replay RUN
+```
+
+`CONFIRMATION` is the fresh digest from the paused status. Use
+`openaiApproval` for a separately offered request. Use `no` to decline.
+`list`, `inspect`, `pause`, `resume` and `cancel` use the existing workflow
+journal. A receipt with unknown settlement requires reconciliation.
+Resume never silently redispatches an uncertain paid call. Offline replay
+checks the graph, recorded approvals, artifacts, receipts, spending and
+integration evidence. It reads the recorded answer without re-running
+tests or inference. Inspect the retained commit for current test results.
+
+The async Python API uses the same private service.
+
+```python
+from qtree_code import service
+
+async def prepare_review(project, run):
+    links = await service.query(project, "callers", rid=run, term="make")
+    preview = await service.preview(project, "review", "Check callers", base_run=run)
+    return links, preview
+```
+
+After a human approves the displayed scope, use `await service.approve(preview)`.
+Poll with `await service.request(project, "status", rid=run)`. Send a current
+human choice with `await service.confirm(paused_row, True)`.
+
+## Install and register on the home
+
+Use [team setup](TEAMS.md) for SSH enrollment, the project coordinator and
+client links. Run `./install.sh` on each client and home. Restart
+`systemctl --user restart qtree` on a quiescent home. The optional home
+toolchain installer is `bash qtree_code/install-tools.sh` in this checkout.
+It targets Ubuntu 26.04 x86-64, Python 3.14, rustup, Git, GCC, APT, venv,
+bubblewrap and prlimit. The versioned directory is
+`~/.local/share/qtree-tools/v1`. The installer uses pinned package versions
+and needs a repository or mirror that still carries them. Regular analyses
+and test commands run offline. The Surfaces use the home tools remotely.
+
+To reproduce the synthetic fixture from the repository root, choose a
+fresh destination. The example requires a configured Git author.
+
+```sh
+lab="$HOME/Projects/number-lab-demo"
+mkdir "$lab" && git -C "$lab" init -b main
+python3 - "$lab" <<'PY'
+from pathlib import Path
+import sys
+from test_code import FILES
+for name, body in FILES.items():
+    with (Path(sys.argv[1]) / name).open("x") as f:
+        f.write(body)
+PY
+git -C "$lab" add maker.py checker.py guide.txt test_numbers.py
+git -C "$lab" commit -m 'Start the Number Lab exercise'
+qtree project add number-lab-demo --repo "$lab" --path maker.py
+qtree code --project number-lab-demo register examples/code/number-lab.json
+```
+
+On the Surface run `qtree project link number-lab-demo naked-builder`.
+The legacy project registration and the code profile are separate.
+Registration is an operator action on the home. Profiles are trusted
+configuration. Review every path, command and fixture. A different profile
+requires a new approval. The code map is private and stays outside Git.
+
+### Write a project profile
+
+Start with [the example](examples/code/number-lab.json). A read-only profile
+can be as small as `{"read":["README.md","src/example.py"],"checks":[]}`.
+
+* `read` lists regular committed files, including docs and tests. `test_files`
+  adds private dependencies to the test snapshot. These additional files
+  stay out of model prompts and the viewer. Explicitly list new files in
+  `read` and mark their build part `create`. `history` enables up to 40
+  scoped commit subjects, on by default. `external` maps approved source
+  names to text. Exclude secrets at registration, even with text screening.
+* `checks` contains fixed integration argument vectors. Each `fix` or
+  `build` part has a unique path and a goal. A repair needs an assertion
+  failure, a registered failure marker and exit 1, a trusted fixture, or
+  registered examples. A missing dependency or an unrelated test crash
+  cannot establish a reproducer. A passing independent part is left alone.
+  Select a single target with `--part PATH` when the full suite can pass.
+* `target` is a Python module and function. Each example supplies JSON
+  `args`, optional `kwargs` and `expected`. For a feature lacking examples,
+  a writer drafts data and the user confirms it before editing. For a bug,
+  the operator must provide the expected result independently. qtree
+  renders frozen unittest cases. Other languages use registered commands
+  and independent fixtures. Documentation parts use `documents` with
+  explicit `required` phrases. Keep them separate from code parts.
+* A writer returns one exact, unique replacement in one approved file.
+  The controller checks the candidate in a detached worktree, integrates
+  accepted changes, repeats per-part and full checks and verifies the
+  staged bytes, tree and parent. The branch is `task/RUN/tested`. Delivery
+  uses compare-and-create. No project push, merge or box-git exchange
+  happens automatically. The older remote-writer path remains available.
+* `workers` restricts operator-approved groups. Discovery still applies
+  fleet exclusions. Defaults are available approved GPUs, four concurrent
+  tasks, 18,000 CC per request and 100,000 CC per run. Configure
+  `per_request` and `max_cc` on the home. A client can lower the total.
+  A cap can stop a run before all retries. The two local attempts per part
+  can each use at most two additional batches, each containing up to three
+  typed reads of up to 20 items, with 3,500 characters total per batch.
+* `openai` permits an offer after rejected local edits. The approval shows
+  the exact project prompt. Only failed parts are shared. A separate
+  ephemeral Codex invocation runs in an empty folder with read-only
+  settings, shell, apps, multi-agent and web search disabled. Its proposal
+  goes through the same gates. OpenAI account usage is separate from CC.
+  The pilot used Codex 0.177.3, GPT-6.3 Astra and max effort. Check the
+  executable visible to the service and the actual model with a live
+  smoke test. Store sign-in material outside the repository. A copied
+  ChatGPT session can later require a fresh sign-in.
+* An optional MCP process exposes `qtree_map` only when launched with
+  `QTREE_MAP_PROJECT` and `QTREE_MAP_RUN`. Its `queries` argument is a JSON
+  string containing a list. Two additional MCP batches per approved run
+  are journaled. MCP cannot approve, write code or execute commands.
+
+### Language services and coverage
+
+| Language | Static and semantic tools | Example coverage argument vector |
+|---|---|---|
+| Python | AST, symbol table, Pyright | `["python","-m","unittest","-q"]` |
+| Rust | Tree-sitter, rust-analyzer, LLVM | `["rust","--test","lib.rs"]` |
+| C | Tree-sitter, Clang, LLVM | `["c","test.c"]` |
+| C++ | Tree-sitter, Clang, LLVM | `["cpp","test.cpp"]` |
+| JavaScript | Tree-sitter, TypeScript compiler, V8 | `["v8","test.js"]` |
+| TypeScript | Tree-sitter, TypeScript compiler, V8 | `["v8","test.ts"]` |
+
+Put these vectors in `coverage`. Coverage is collected separately after
+successful integration. The adapters support standalone instrumented
+programs, Python modules and Node-compatible TypeScript. They do not
+infer arbitrary build systems or fetch dependencies. Static links can
+remain unresolved with macros, generated code, external imports, complex
+build flags or dynamic dispatch. The map limits inputs to 1,500 files,
+1 MiB each, 32 MiB together. Language server lookups are bounded to 512
+positions per Python or Rust analysis. A private SQLite FTS index stores
+line text. Syntax is cached by file path and content hash. Revisions
+rebuild relationships, so renamed or removed files leave the active map.
+
+### Optional CPU reuse
+
+Preparation is separate from the job. On the home, preview a GPU
+checkpoint over the approved source of a verified branch.
+
+```sh
+qtree code --project number-lab parent qwen4-llm-60-gpu --base-run FIX_RUN \
+  --source maker.py --source checker.py --source test_numbers.py --source guide.txt
+```
+
+Review the actual prompt and rate, then repeat that same command with
+`--approve RUN PROOF` using the parent preview. Omitting both the source
+list and base run prepares generic instructions only. Select the matching
+CPU explicitly in a subsequent preview, for example
+`qtree code --project number-lab research 'Explain duplicates' --base-run FIX_RUN --workers qwen4-llm-60-cpu`.
+A source checkpoint is bound to project, revision, profile and file scope.
+Readers receive a short suffix, at most 780 bytes, and up to 128 output
+tokens. The software checks the parent quote again before use. Missing
+or changed parents require review. This path uses same-host GPU/CPU
+pairs. Existing transfer and warming commands keep their own approvals.
+
+## Moving or rolling back
+
+Use the [project move procedure](WRITERS.md). The bundle now carries the
+profile, object format, branches and workflow history. Install the tools
+and credentials at the new home. Maps can be regenerated. Prepare fresh
+CPU parents there. Keep the old home frozen until the move is resolved.
+
+For rollback, settle outstanding work, pause new approvals, restore
+the previous versioned qtree symlink on each host and restart its
+coordinator. Retain the journal and project repositories. Resume code
+jobs only with a compatible controller. The four project workflows
+are opt-in applications. The qualified arithmetic recipe and production
+promotion policy remain unchanged.

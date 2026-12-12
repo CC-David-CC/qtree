@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import sys
 
 import team
@@ -29,7 +30,20 @@ TOOLS = {
 }
 
 
+def map_scope():
+    project = os.environ.get("QTREE_MAP_PROJECT")
+    rid = os.environ.get("QTREE_MAP_RUN")
+    return (project, rid) if project and rid else None
+
+
 def tools():
+    exposed = dict(TOOLS)
+    if map_scope():
+        exposed["qtree_map"] = (
+            "Read a bounded batch from the selected project map",
+            ["queries"],
+            [],
+        )
     return [
         {
             "name": name,
@@ -41,11 +55,20 @@ def tools():
                 "properties": {k: {"type": "string"} for k in required + optional},
             },
         }
-        for name, (text, required, optional) in TOOLS.items()
+        for name, (text, required, optional) in exposed.items()
     ]
 
 
 async def call(name, args):
+    if name == "qtree_map" and map_scope():
+        from qtree_code.service import request
+        from qtree_harness.registry import keys, strict_json
+
+        keys(args, ["queries"])
+        project, rid = map_scope()
+        return await request(
+            project, "code-batch", rid=rid, params=strict_json(args["queries"])
+        )
     if name not in TOOLS:
         raise ValueError("Unknown tool")
     _, required, optional = TOOLS[name]

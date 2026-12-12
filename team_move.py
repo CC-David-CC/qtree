@@ -100,6 +100,8 @@ def pack(name, directory):
 
     manifest = {
         "workflows": export_project(db.ROOT / "workflows", name),
+        "code_policy": (db.get("code-policy", name) or {}).get("policy"),
+        "object_format": git.git(repo, "rev-parse", "--show-object-format"),
         "schema": 1,
         "project": name,
         "home": db.HOME,
@@ -150,7 +152,10 @@ def restore(name, directory, repo, expected):
         ):
             raise ValueError("Invalid or unsettled historical run")
     repo.mkdir(mode=0o700)
-    git.git(repo, "init", "--initial-branch", data["branch"])
+    fmt = data.get("object_format", "sha1")
+    if fmt not in ("sha1", "sha256"):
+        raise ValueError("Unknown project object format")
+    git.git(repo, "init", "--object-format=" + fmt, "--initial-branch", data["branch"])
     git.git(repo, "bundle", "verify", str(bundle))
     git.git(
         repo,
@@ -178,6 +183,11 @@ def restore(name, directory, repo, expected):
         import_project(db.ROOT / "workflows", name, data["workflows"])
     with db.database() as con:
         con.execute("BEGIN IMMEDIATE")
+        if data.get("code_policy"):
+            con.execute(
+                "INSERT INTO registry VALUES('code-policy',?,?)",
+                (name, json.dumps(dict(repo=str(repo), policy=data["code_policy"]))),
+            )
         con.execute(
             "INSERT INTO registry VALUES('project',?,?)", (name, json.dumps(policy))
         )

@@ -78,6 +78,11 @@ def brief(j, rid):
         version=r["spec"]["version"],
         simulation=r["scope"]["simulate"],
     )
+    if (r["scope"].get("context") or {}).get("code"):
+        from qtree_code import flow, service
+
+        out["code"] = flow.summary(j, r)
+        out["confirmation"] = service.review_key(r, out["code"])
     if (r["scope"].get("context") or {}).get("harness"):
         from qtree_harness.core import summary
 
@@ -160,6 +165,7 @@ def dispatch(
     simulation=False,
     live=False,
     harness=None,
+    code=None,
 ):
     if remote and not project:
         raise ValueError("Select a registered project on the remote home")
@@ -171,6 +177,18 @@ def dispatch(
         and action not in ("list", "inspect", "status")
     ):
         raise ValueError("This project is frozen")
+    if action == "code-map":
+        from qtree_code.service import map_query
+
+        return map_query(directory(), project, rid, params)
+    if action in ("preview", "plan") and code is not None:
+        from qtree_code.flow import plan
+
+        row = plan(directory(), project, code, rid=rid, save=action == "preview")
+        if action == "plan":
+            return row
+        with Journal(directory()) as j:
+            return {**brief(j, row["rid"]), "scope": row["scope"]}
     if action == "catalog":
         from qtree_harness.service import catalog
 
@@ -241,6 +259,32 @@ def dispatch(
         r = j.run(rid)
         if project and r["project"] != project:
             raise ValueError("Wrong project")
+        if action == "code-batch":
+            from qtree_code import flow, packets
+
+            ctx = r["scope"]["context"] or {}
+            if (
+                r["state"] not in ("running", "queued", "paused", "completed")
+                or ctx.get("code") != flow.VERSION
+            ):
+                raise ValueError("Use an approved project workflow")
+            m, _, _ = flow.context_files(ctx)
+            result = packets.followup(ctx, m, params)
+            with j.tx():
+                for batch in ("mcp-one", "mcp-two"):
+                    if not j.decision(rid, "root", batch):
+                        data = {"queries": params, "hash": digest(result)}
+                        seq = j.event(rid, "root", batch, **data)
+                        j.db.execute(
+                            "INSERT INTO decisions VALUES(?,?,?,?,?)",
+                            (rid, "root", batch, canonical(data), seq),
+                        )
+                        return result
+            raise ValueError("Map query allowance exhausted")
+        if action == "replay" and (r["scope"].get("context") or {}).get("code"):
+            from qtree_code.flow import replay
+
+            return replay(j, r)
         if action == "replay":
             from qtree_harness.replay import replay
 
@@ -258,7 +302,11 @@ def dispatch(
         if r["parent"]:
             raise ValueError("Control the parent team run " + r["parent"])
         ctx = r["scope"].get("context") or {}
-        if ctx.get("harness") and ctx.get("service") == 1:
+        if ctx.get("code") and ctx.get("service") == 1:
+            from qtree_code.service import check_control
+
+            check_control(j, r, action, key, value, proof)
+        elif ctx.get("harness") and ctx.get("service") == 1:
             if action == "signal":
                 from qtree_harness.core import check_signal
 
@@ -297,6 +345,10 @@ async def coordinate(rid):
 def engine_config(row):
     # Discover resources off the coordinator loop. SQLite handles stay on their owning thread.
     ctx = row["scope"].get("context") or {}
+    if ctx.get("code"):
+        from qtree_code.flow import config
+
+        return config(ctx)
     if ctx.get("harness"):
         from qtree_harness.service import config
 
@@ -391,6 +443,10 @@ def ui_text(row):
         lines.append(row["reason"])
     if row.get("parent"):
         lines.append("Team run " + row["parent"])
+    if "code" in row:
+        from qtree_code.ui import describe
+
+        return describe(row, lines)
     if "harness" in row:
         h = row["harness"]
         lines.append(f"{h['workflow']} · {h['backend']}")
@@ -532,12 +588,30 @@ async def ui(a, project):
         key=a.get("key"),
         value=a.get("value"),
     )
+    if op == "result" and "code" in row and row["state"] in ("completed", "failed"):
+        from qtree_code.ui import completed
+
+        return completed(row)
     text = ui_text(row)
     view = {"body": text}
     if row["state"] in db.ACTIVE:
         view = dict(watch=rid, last=digest(text))
         if view["last"] != a.get("last"):
             view["body"] = text
+    if "code" in row and row.get("confirmation") and row["state"] == "paused":
+        buttons = [
+            option(
+                label,
+                row["waiting"]["key"],
+                op="team-flow-signal",
+                run=rid,
+                key=row["waiting"]["key"],
+                value=choice,
+                proof=row["confirmation"],
+            )
+            for label, choice in (("Approve", True), ("Decline", False))
+        ]
+        return menu("Review decision", rid, buttons, body=text)
     if not row["parent"] and op == "result" and row["state"] in (*db.ACTIVE, "paused"):
         paused = row["state"] == "paused"
         buttons = [
@@ -558,7 +632,15 @@ async def ui(a, project):
             key = row["reason"][7:]
             for label, v in (("Approve", True), ("Decline", False)):
                 buttons.append(
-                    option(label, key, op="team-flow-signal", run=rid, key=key, value=v)
+                    option(
+                        label,
+                        key,
+                        op="team-flow-signal",
+                        run=rid,
+                        key=key,
+                        value=v,
+                        proof=row.get("confirmation"),
+                    )
                 )
         else:
             buttons.append(

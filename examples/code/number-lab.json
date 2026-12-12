@@ -1,0 +1,19 @@
+{
+  "read":["maker.py","checker.py","guide.txt","test_numbers.py","USAGE.md"],
+  "checks":[["python3","-m","unittest","-q"]],
+  "coverage":[["python","-m","unittest","-q"]],
+  "openai":true,
+  "fix":[
+    {"path":"maker.py","goal":"make(n) returns exactly n consecutive integers, starting at 0. make(0) returns [].","checks":[["python3","-m","unittest","-q","test_numbers.Tests.test_make"]]},
+    {"path":"checker.py","goal":"duplicates(values) is True if any value is repeated and False for distinct values.","checks":[["python3","-m","unittest","-q","test_numbers.Tests.test_duplicates"]]},
+    {"path":"guide.txt","goal":"The guide must say exactly The first number is 0.","checks":[["python3","-m","unittest","-q","test_numbers.Tests.test_guide"]]}
+  ],
+  "build":[
+    {"path":"maker.py","target":"maker.make","goal":"Implement make(n, start=0). Return n consecutive integers, starting with start.","examples":[
+      {"args":[4],"expected":[0,1,2,3]},
+      {"args":[3],"kwargs":{"start":5},"expected":[5,6,7]},
+      {"args":[2],"kwargs":{"start":-2},"expected":[-2,-1]},
+      {"args":[0],"kwargs":{"start":5},"expected":[]}]},
+    {"path":"USAGE.md","create":true,"goal":"Create a short usage guide documenting make(n, start=0) and make(3, start=5) returning [5, 6, 7].","documents":true,"required":["make(n, start=0)","make(3, start=5)","[5, 6, 7]"]}
+  ]
+}

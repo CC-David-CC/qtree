@@ -1073,13 +1073,14 @@ def conflict(answers):
     )
 
 
-async def openai(prompt):
+async def openai(prompt, *, settings=()):
     # A fresh Codex process uses the operator's existing auth on this home.
     # No access to the qtree MCP server or user-configured tools.
     with tempfile.TemporaryDirectory() as folder:
         proc = await asyncio.create_subprocess_exec(
             "codex",
             "exec",
+            *settings,
             "--ephemeral",
             "--ignore-user-config",
             "--ignore-rules",

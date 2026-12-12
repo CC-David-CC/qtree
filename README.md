@@ -10,6 +10,16 @@ question without reading the entire book again. Copying the save to a
 second machine takes time and credits. If you only have one question,
 the original GPU may still finish sooner.
 
+## Work on a project from Qcodex
+
+Use `/project number-lab`, then `/team`. Choose **Explore code**, **Fix bug**,
+**Build feature**, **Research** or **Review changes**. The project home runs
+checks and keeps the results while the Surface sleeps. Choose **Workflow
+history** to inspect a tested branch, open its local graph or start another
+job from that commit.
+
+[Project workflows and code maps](CODE_WORKFLOWS.md) · [Pilot results](CODE_RESULTS.md)
+
 ## Let software manage the work
 
 [Deterministic harness](HARNESS.md) · [Qualification results](HARNESS_RESULTS.md)

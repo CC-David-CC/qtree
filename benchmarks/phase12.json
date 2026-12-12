@@ -1,0 +1,166 @@
+{
+  "samples": {
+    "build": {
+      "accepted": 333,
+      "calls": 2,
+      "charged_cc": 1973,
+      "checked_citations": 0,
+      "declines": 0,
+      "evaluated": 555,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 8,
+      "resident": 0
+    },
+    "fix": {
+      "accepted": 69,
+      "calls": 3,
+      "charged_cc": 1307,
+      "checked_citations": 0,
+      "declines": 0,
+      "evaluated": 736,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 4,
+      "resident": 0
+    },
+    "health": {
+      "accepted": 108,
+      "calls": 1,
+      "charged_cc": 1696,
+      "checked_citations": 0,
+      "declines": 0,
+      "evaluated": 416,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 70,
+      "resident": 0
+    },
+    "research": {
+      "accepted": 538,
+      "calls": 4,
+      "charged_cc": 12030,
+      "checked_citations": 3,
+      "declines": 0,
+      "evaluated": 3863,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 0,
+      "resident": 0
+    },
+    "research-cpu": {
+      "accepted": 149,
+      "calls": 3,
+      "charged_cc": 291,
+      "checked_citations": 3,
+      "declines": 0,
+      "evaluated": 544,
+      "host_ram": 118,
+      "local_disk": 59,
+      "passed_tests": 0,
+      "resident": 0
+    },
+    "research-cpu-bound": {
+      "accepted": 131,
+      "calls": 3,
+      "charged_cc": 248,
+      "checked_citations": 3,
+      "declines": 0,
+      "evaluated": 307,
+      "host_ram": 782,
+      "local_disk": 391,
+      "passed_tests": 0,
+      "resident": 0
+    },
+    "research-mixed": {
+      "accepted": 242,
+      "calls": 2,
+      "charged_cc": 5808,
+      "checked_citations": 2,
+      "declines": 3,
+      "evaluated": 1936,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 0,
+      "resident": 0
+    },
+    "research-mixed2": {
+      "accepted": 152,
+      "calls": 3,
+      "charged_cc": 2603,
+      "checked_citations": 3,
+      "declines": 0,
+      "evaluated": 1343,
+      "host_ram": 0,
+      "local_disk": 118,
+      "passed_tests": 0,
+      "resident": 0
+    },
+    "review": {
+      "accepted": 1494,
+      "calls": 7,
+      "charged_cc": 21945,
+      "checked_citations": 4,
+      "declines": 0,
+      "evaluated": 7436,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 0,
+      "resident": 0
+    },
+    "review-feature": {
+      "accepted": 268,
+      "calls": 5,
+      "charged_cc": 21313,
+      "checked_citations": 4,
+      "declines": 0,
+      "evaluated": 12624,
+      "host_ram": 0,
+      "local_disk": 0,
+      "passed_tests": 8,
+      "resident": 0
+    },
+    "seed0": {
+      "accepted": 2,
+      "calls": 1,
+      "charged_cc": 796,
+      "declines": 0,
+      "evaluated": 390,
+      "host_ram": 0,
+      "local_disk": 0,
+      "resident": 0
+    },
+    "seed1": {
+      "accepted": 2,
+      "calls": 1,
+      "charged_cc": 132,
+      "declines": 0,
+      "evaluated": 58,
+      "host_ram": 0,
+      "local_disk": 0,
+      "resident": 0
+    },
+    "seed2": {
+      "accepted": 2,
+      "calls": 1,
+      "charged_cc": 40,
+      "declines": 0,
+      "evaluated": 58,
+      "host_ram": 0,
+      "local_disk": 0,
+      "resident": 0
+    },
+    "seed3": {
+      "accepted": 2,
+      "calls": 1,
+      "charged_cc": 84,
+      "declines": 0,
+      "evaluated": 58,
+      "host_ram": 0,
+      "local_disk": 0,
+      "resident": 0
+    }
+  },
+  "schema": 1,
+  "total_cc": 70266
+}

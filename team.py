@@ -383,6 +383,9 @@ async def ui(data):
     a, thread = data["action"], data["thread"]
     op, arg = a["op"], a.get("args", "").strip()
     current = db.get("selected", thread)
+    from qtree_code import ui as code_ui
+    if op.startswith("team-code-") or (op=="fanout" and arg.split(maxsplit=1) and arg.split(maxsplit=1)[0] in {"--"+k for k in code_ui.JOBS}):
+        return await code_ui.menu_for(a,current)
     if (
         op == "fanout"
         and arg.startswith(("--flow ","--harness "))
@@ -413,6 +416,7 @@ async def ui(data):
             "Project team",
             f"{current or 'local chat'} · {home(current)} · Qwen lead by default",
             [
+                *(code_ui.options() if current else []),
                 option(
                     "New investigation", "Preview before spending", draft="/fanout "
                 ),
