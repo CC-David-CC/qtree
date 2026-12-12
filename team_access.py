@@ -158,6 +158,7 @@ def main():
             if socket.gethostname() != host:
                 r = subprocess.run(
                     ssh(host, "qtree-health-v1"),
+                    stdin=subprocess.DEVNULL,
                     check=False,
                     capture_output=True,
                     text=True,

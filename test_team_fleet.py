@@ -460,3 +460,23 @@ class Capacity(Temp):
         db.save(rid, {**work, "rejections": [good]}, "paused")
         with self.assertRaises(ValueError):
             asyncio.run(team_writer.retry_empty(db.read(rid)))
+
+
+class Health(Temp):
+    def test_ssh_probe_does_not_consume_calling_script(self):
+        import json
+        import subprocess
+
+        import team_access as access
+
+        (self.root / "peers.json").write_text(json.dumps({"hosts": ["example"]}))
+        result = subprocess.CompletedProcess([], 0, "example\n", "")
+        with (
+            patch.object(access, "BASE", self.root),
+            patch.object(access.sys, "argv", ["access", "health"]),
+            patch.object(access.socket, "gethostname", return_value="local"),
+            patch.object(subprocess, "run", return_value=result) as probe,
+            patch("builtins.print"),
+        ):
+            access.main()
+            self.assertEqual(probe.call_args.kwargs["stdin"], subprocess.DEVNULL)
