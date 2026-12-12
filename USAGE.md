@@ -151,7 +151,7 @@ again. You need a signed-in Codex installation on the machine that runs
 
 ### Use another machine's CPU for this GPU chat
 
-Requires Qcodex 0.174.8 and a WebOS account with checkpoint transfers enabled.
+Requires Qcodex 0.174.8 or later and a WebOS account with checkpoint transfers enabled.
 The chat stays on the original Surface. Only the model state is copied to the
 selected machine. Get the thread ID from `/cache` in the GPU chat and
 request a free quote in another terminal on the same Surface.
