@@ -1,0 +1,49 @@
+# qtree
+
+**Ask another machine a question about work your GPU already did.** Compare
+the answer with another branch, pick up where you left off, or give a
+different Surface its own task directory.
+
+Imagine your GPU has read a long book. A checkpoint saves the work it did
+while reading. A compatible CPU can open that save and answer a short
+question without reading the entire book again. Copying the save to a
+second machine takes time and credits. If you only have one question,
+the original GPU may still finish sooner.
+
+## Try it
+
+On Linux with Python 3.11+, Git and a configured
+[Qcodex](https://github.com/CC-David-CC/codex/tree/qcodex/worker-placement/qcodex)
+installation, run these commands from this checkout.
+
+```bash
+python3 -m unittest -q
+./install.sh
+qtree
+```
+
+Select a turn and press **i** to inspect it. **f** forks from a completed
+turn, **c** asks a CPU, **g** asks a GPU, and **m** then **d** compares
+two answers. Generating an answer can spend CC. A short CPU question
+needs a compatible GPU save. The first one can take minutes while the
+CPU processes its instructions.
+
+The [user guide](USAGE.md) covers transfers, preparation, Git worktrees,
+remote assignments and recovery. [Fleet design](FLEET.md) explains
+ownership, planned native Qcodex controls and the limits of checkpoint
+reuse.
+
+## Connect your own Surfaces
+
+[Example configuration](fleet.example.toml) lists SSH aliases and optional
+relay paths. Use your own SSH configuration for addresses and authentication.
+To customize the client list, copy the example to
+`~/.config/qtree/fleet.toml` or point `QTREE_CONFIG` at your own file.
+The example reader list is only for the offline locator exercise.
+Use the authenticated service catalog for live inference.
+
+The standalone client began in
+[app-server-play](https://github.com/CC-David-CC/app-server-play/tree/6e67796).
+That repository contains the app-server lessons and checkpoint experiments.
+This repository contains the qtree client and tests. It uses the same local
+journal and installation paths as the original client.
