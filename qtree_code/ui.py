@@ -267,6 +267,16 @@ def describe_build(row, v, lines):
 async def menu_for(a, project):
     from team import menu, option
     from team_workflows import ui_text
+    from .run_card import card
+
+    if a["op"] == "team-code-latest":
+        if not project:
+            return {"latest": None}
+        rows = await service.request(project, "list")
+        for row in rows:
+            if "code" in row and row["state"] != "preview":
+                return {"latest": card(row)}
+        return {"latest": None}
 
     if not project:
         raise ValueError("Select a project with /project NAME first")
@@ -449,4 +459,5 @@ def completed(row):
                 )
             )
     items.append(option("Workflow history", "All project jobs", op="team-code-history"))
-    return menu("Project result", rid, items, body=ui_text(row))
+    from .run_card import card
+    return menu("Project result", rid, items, body=ui_text(row), evidence=card(row))
