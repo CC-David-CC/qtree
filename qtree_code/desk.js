@@ -226,7 +226,7 @@ function renderFleet() {
     .map(
       (
         h,
-      ) => `<tr><td><div class="line">${badge("computer", "soft")}<div>${btn(esc(h.host), "host", h.host, "host", "Manage dedicated servers and see all disks")}<small>${h.host === state.host ? "This machine" : h.host === state.projects[project] ? "Project home" : "Enrolled host"}</small></div></div></td>
+      ) => `<tr><td><div class="line">${badge("computer", "soft")}<div>${btn(esc(h.host), "host", h.host, "host", "Manage dedicated servers and see all disks")}<small>${h.host === state.host ? "This machine" : h.host === state.projects[project] ? "Project home" : Object.hasOwn(gauges, h.host) ? "App server + inference" : "Enrolled host"}</small></div></div></td>
  <td>${h.online ? chip("online") : chip("offline")}</td><td>${h.online ? sessions(h).length + (sessions(h).length === 1 ? " server" : " servers") + "<small>" + loaded(h).length + " loaded</small>" : "—"}</td>
  <td>${meter(h.resources)}</td><td>${meter(h.resources?.disks[0], "Home disk")}</td><td>${btn("Manage", "host", h.host, "", "Dedicated services, terminals and storage", !h.online)}</td></tr>`,
     )
@@ -852,7 +852,7 @@ async function refresh(manual = true) {
       const [f, c, g] = await Promise.allSettled([
         api("fleet"),
         api("compute"),
-        api("gauges"),
+        api("gauges", { params: { separate: true } }),
       ]);
       if (here !== generation) return;
       if (f.status === "rejected") throw f.reason;
@@ -860,6 +860,10 @@ async function refresh(manual = true) {
       workers = c.value || [];
       computeError = c.status === "rejected";
       gauges = g.value || {};
+      for (const host of hosts) {
+        if (f.value.inference_hosts.includes(host.host))
+          gauges[host.host] = host.resources || null;
+      }
       renderFleet();
     } else if (name === "jobs" || name === "move") {
       const [j, f] = await Promise.all([

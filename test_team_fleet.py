@@ -184,7 +184,10 @@ class Interface(unittest.IsolatedAsyncioTestCase):
                 await team.ui(
                     {
                         "thread": "session",
-                        "action": {"op": "fanout", "args": "--lab --edit --on host fix this"},
+                        "action": {
+                            "op": "fanout",
+                            "args": "--lab --edit --on host fix this",
+                        },
                     }
                 )
             self.assertEqual(preview.await_args.kwargs["mode"], "edit")
@@ -480,3 +483,68 @@ class Health(Temp):
         ):
             access.main()
             self.assertEqual(probe.call_args.kwargs["stdin"], subprocess.DEVNULL)
+
+
+class Enrollment(Temp):
+    def test_pin_alias_and_reject_ambiguous_destinations(self):
+        import team_access as access
+
+        hosts = ["desk", "work", "git"]
+        self.assertEqual(
+            access.hostnames(hosts, ["work=system-host"]),
+            {"desk": "desk", "work": "system-host", "git": "git"},
+        )
+        for pins in (
+            ["unknown=work"],
+            ["work=not a name"],
+            ["work=desk"],
+            ["desk=work", "work=desk"],
+            ["work=a", "work=b"],
+            ["work=a", "desk=a"],
+        ):
+            with self.subTest(pins=pins), self.assertRaises(ValueError):
+                access.hostnames(hosts, pins)
+
+    def test_enrolled_alias_health_and_destination_pin(self):
+        import json
+        import subprocess
+
+        import team_access as access
+
+        peers = self.root / "peers.json"
+        info = {"host": "work", "hosts": ["work", "git"]}
+        peers.write_text(json.dumps(info))
+        with (
+            patch.object(access, "BASE", self.root),
+            patch.object(access.socket, "gethostname", return_value="system-host"),
+            patch.object(access.sys, "argv", ["access", "health"]),
+            patch.object(
+                subprocess,
+                "run",
+                return_value=subprocess.CompletedProcess([], 0, "git\n", ""),
+            ) as probe,
+            patch("builtins.print"),
+        ):
+            self.assertEqual(access.local_name(), "system-host")
+            peers.write_text(json.dumps(dict(info, hostname="system-host")))
+            self.assertEqual(access.local_name(), "work")
+            access.main()
+            probe.assert_called_once()
+            self.assertEqual(probe.call_args.args[0][-2:], ["git", "qtree-health-v1"])
+            self.assertEqual(probe.call_args.kwargs["stdin"], subprocess.DEVNULL)
+            peers.write_text(json.dumps(dict(info, hostname="unexpected")))
+            with self.assertRaisesRegex(ValueError, "identity changed"):
+                access.local_name()
+
+    def test_wrong_install_target_rejected_before_writes(self):
+        import team_access as access
+
+        payload = {"target": "work", "inventory": {"work": {"hostname": "expected"}}}
+        with (
+            patch.object(access, "BASE", self.root),
+            patch.object(access.socket, "gethostname", return_value="other"),
+            patch.object(access.os, "umask"),
+            self.assertRaisesRegex(ValueError, "Wrong enrollment destination"),
+        ):
+            access.install(payload)
+        self.assertEqual(list(self.root.iterdir()), [])

@@ -29,6 +29,14 @@ qtree access enroll --git box-git --via surface13-8=surface16-2 \
 qtree access health
 ```
 
+An SSH alias can differ from the hostname reported by Linux. Verify the
+system name through the trusted administrator route and add
+`--hostname worker=system-name` to enrollment, rotation and revocation.
+Here `worker` is the alias used in the client list. qtree checks the system
+name during discovery and again on the destination before making changes.
+It records the mapping privately and keeps the alias in job and server
+records. A changed hostname requires a fresh check from the administrator.
+
 Run health on every participant. This command uses the private qtree configuration and pinned server keys. The shared Ed25519 key lives on the app hosts only. The Git server receives its public half. Each restricted entry permits recognized source addresses and a forced qtree protocol or a designated Git exchange. The key cannot start a login shell, forward ports or an agent. A host address change needs refreshed enrollment.
 
 **Trust boundary.** All enrolled app hosts act as the same operator. A compromise of any one exposes the shared credential and the ability to request project actions, including approval. The sender address check helps route work. It does not provide a separate cryptographic identity per writer. Leave unrelated machines out of this list. Use the same arguments with `qtree access rotate` for a fresh key or `qtree access revoke` to remove managed entries. Keep existing administrator access. Rotation visits hosts one at a time, so stop new jobs until all health checks pass. Revoke removed machines before rotating the remaining set. Never put the private SSH directory, API keys, state databases or transfer packages in Git.

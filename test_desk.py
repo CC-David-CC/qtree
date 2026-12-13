@@ -19,6 +19,30 @@ from team_git import git
 
 
 class Browser(unittest.TestCase):
+    def test_dual_role_uses_enrolled_metrics_once(self):
+        import fleet_config
+
+        config = fleet_config.Fleet(
+            frozenset(["both"]), {}, {}, frozenset(["both", "compute"])
+        )
+        with (
+            patch.object(team, "FLEET", config),
+            patch.object(
+                team,
+                "request",
+                return_value={"host": "both", "resources": {"free": 42}},
+            ),
+            patch.object(desk.subprocess, "run") as probe,
+        ):
+            probe.return_value.stdout = b'{"free":52}'
+            result = asyncio.run(desk.fleet())
+            self.assertEqual(result["inference_hosts"], ["both", "compute"])
+            self.assertEqual(result["hosts"][0]["resources"]["free"], 42)
+            self.assertEqual(desk.gauges(separate=True), {"compute": {"free": 52}})
+            probe.assert_called_once()
+            self.assertIn("compute", probe.call_args.args[0])
+            self.assertEqual(set(desk.gauges()), {"both", "compute"})
+
     def test_session_boundary(self):
         controller, url = team_desk.server(agent=True)
         self.addCleanup(controller.server_close)

@@ -3,14 +3,15 @@
 import hashlib
 import json
 import os
-import socket
 import sqlite3
 import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-HOME = socket.gethostname()
+from team_access import local_name
+
+HOME = local_name()
 ROOT = Path(os.getenv("XDG_STATE_HOME", Path.home() / ".local/state")) / "qtree"
 ACTIVE = ("queued", "running", "settling")
 

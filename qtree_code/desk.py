@@ -78,10 +78,14 @@ async def fleet():
         return dict(host=name, online=False, jobs=[], services={}, processes=[])
 
     hosts = sorted(team.FLEET.clients, key=lambda n: (n != db.HOME, n))
-    return dict(time=time.time(), hosts=await asyncio.gather(*(host(h) for h in hosts)))
+    return dict(
+        time=time.time(),
+        hosts=await asyncio.gather(*(host(h) for h in hosts)),
+        inference_hosts=sorted(team.FLEET.inference_hosts),
+    )
 
 
-def gauges():
+def gauges(*, separate=False):
     def gauge(host):
         try:
             data = subprocess.run(
@@ -95,8 +99,12 @@ def gauges():
         except (OSError, subprocess.SubprocessError, ValueError):
             return host, None
 
+    targets = team.FLEET.inference_hosts
+    if separate:
+        # The dashboard already obtains dual-role hosts' metrics over the enrolled channel.
+        targets = targets - team.FLEET.clients
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return dict(pool.map(gauge, sorted(team.FLEET.inference_hosts)))
+        return dict(pool.map(gauge, sorted(targets)))
 
 
 def compute():
@@ -211,7 +219,9 @@ async def request(data, *, agent):
     if op == "fleet":
         return await fleet()
     if op == "gauges":
-        return await asyncio.to_thread(gauges)
+        return await asyncio.to_thread(
+            gauges, separate=data.get("params") == {"separate": True}
+        )
     if op == "compute":
         return await asyncio.to_thread(compute)
     if op == "server":

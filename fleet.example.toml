@@ -1,5 +1,6 @@
 # Local SSH aliases only. Keep SSH addresses, keys and API credentials outside this file.
-# The destination alias must match the name returned by hostname on that machine.
+# Client aliases match the system hostname unless explicitly pinned at enrollment.
+# A host can be both a client and an inference host. Enroll it before adding it to clients.
 inference_hosts = ["llm-60", "llm-49", "r730"]
 clients = ["surface16-1", "surface16-2", "surface13-8", "naked-builder"]
 

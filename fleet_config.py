@@ -1,11 +1,11 @@
 """Load the client allowlist, trusted relay paths and synthetic checkpoint readers."""
 
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import re
 import shlex
 import tomllib
+from dataclasses import dataclass
+from pathlib import Path
 
 EXAMPLE = Path(__file__).with_name("fleet.example.toml")
 NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}")
@@ -21,7 +21,7 @@ class Fleet:
     def ssh(self, origin, target, arguments, *, interactive=False):
         """Run only the installed qtree. A relay uses its own SSH credentials."""
         if origin not in self.clients or target not in self.clients or origin == target:
-            raise ValueError("Choose another configured Surface")
+            raise ValueError("Choose another configured host")
         ssh = [
             "ssh", "-t" if interactive else "-T", "-o", "BatchMode=yes",
             "-o", "StrictHostKeyChecking=yes", "-o", "ForwardAgent=no",

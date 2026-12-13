@@ -24,6 +24,44 @@ SSH = [
 TAG = "qtree-restricted-v1"
 
 
+def local_name():
+    """Use a verified enrollment alias only on its pinned system hostname."""
+    actual = socket.gethostname()
+    try:
+        peers = json.loads((BASE / "peers.json").read_text())
+    except FileNotFoundError:
+        return actual
+    if "hostname" not in peers:
+        return actual
+    alias = peers["host"]
+    if (
+        peers["hostname"] != actual
+        or not re.fullmatch(HOST, alias)
+        or alias not in peers["hosts"]
+    ):
+        raise ValueError(
+            "Host identity changed. Check the enrollment from an administrator host."
+        )
+    return alias
+
+
+def hostnames(hosts, bindings):
+    expected = dict.fromkeys(hosts)
+    for pair in bindings:
+        alias, _, name = pair.partition("=")
+        if alias not in expected or expected[alias] or not re.fullmatch(HOST, name):
+            raise ValueError(
+                "Supply one --hostname ALIAS=SYSTEM_NAME per enrolled alias"
+            )
+        expected[alias] = name
+    names = {host: name or host for host, name in expected.items()}
+    if len(set(names.values())) != len(hosts) or any(
+        name in names and name != alias for alias, name in names.items()
+    ):
+        raise ValueError("System names must identify distinct enrolled hosts")
+    return names
+
+
 def ssh(host, command="qtree-v1"):
     peers = json.loads((BASE / "peers.json").read_text())
     if host not in peers["hosts"] or not re.fullmatch(HOST, host):
@@ -32,7 +70,7 @@ def ssh(host, command="qtree-v1"):
 
 
 def admin(host, via, command, data=None):
-    if host == socket.gethostname():
+    if host == local_name():
         cmd = ["/bin/sh", "-ec", command]
     else:
         cmd = [*SSH, host, command]
@@ -65,7 +103,10 @@ def install(data):
     BASE.mkdir(parents=True, exist_ok=True, mode=0o700)
     if BASE.resolve() != BASE or BASE.stat().st_mode & 0o077:
         raise ValueError("Unsafe directory")
-    host = socket.gethostname()
+    host = data["target"]
+    inventory = data["inventory"]
+    if inventory[host]["hostname"] != socket.gethostname():
+        raise ValueError("Wrong enrollment destination")
     auth = Path.home() / ".ssh/authorized_keys"
     auth.parent.mkdir(mode=0o700, exist_ok=True)
     with (BASE / "admin.lock").open("a") as lock:
@@ -89,7 +130,6 @@ def install(data):
             lines != keep or (BASE / "identity").exists()
         ):
             raise ValueError("Existing enrollment, use rotate")
-        inventory = data["inventory"]
         git = host == data["git"]
         if host not in inventory or (
             not git and not (Path.home() / ".local/bin/qtree").is_file()
@@ -105,6 +145,7 @@ def install(data):
             json.dumps(
                 {
                     "host": host,
+                    "hostname": inventory[host]["hostname"],
                     "hosts": list(inventory),
                     "senders": senders,
                     "git": git,
@@ -151,11 +192,19 @@ def main():
     p.add_argument("action", choices=["enroll", "rotate", "revoke", "health"])
     p.add_argument("--via", action="append", default=[], metavar="HOST=RELAY")
     p.add_argument("--git", default="box-git")
+    p.add_argument(
+        "--hostname",
+        action="append",
+        default=[],
+        metavar="ALIAS=SYSTEM_NAME",
+        help="Pin an SSH alias to a different, verified system hostname",
+    )
     p.add_argument("clients", nargs="*")
     args = p.parse_intermixed_args()
     if args.action == "health":
+        local = local_name()
         for host in json.loads((BASE / "peers.json").read_text())["hosts"]:
-            if socket.gethostname() != host:
+            if local != host:
                 r = subprocess.run(
                     ssh(host, "qtree-health-v1"),
                     stdin=subprocess.DEVNULL,
@@ -176,6 +225,7 @@ def main():
         or any(not re.fullmatch(HOST, h) for h in [*hosts, *via, *via.values()])
     ):
         raise ValueError("Supply distinct, explicit host names")
+    expected = hostnames(hosts, args.hostname)
     inventory = {}
     for host in hosts:
         probe = """hostname; id -un; cat /etc/ssh/ssh_host_ed25519_key.pub
@@ -184,13 +234,18 @@ if [ -n "${SSH_CONNECTION:-}" ]; then echo "$SSH_CONNECTION"|awk '{print $3}'; e
         import ipaddress
 
         if (
-            name != host
+            name != expected[host]
             or not re.fullmatch(HOST, user)
             or not key.startswith("ssh-ed25519 ")
             or not ipaddress.ip_address(ip).is_private
         ):
             raise ValueError("Verify administrator identity for " + host)
-        inventory[host] = {"ip": ip, "user": user, "key": " ".join(key.split()[:2])}
+        inventory[host] = {
+            "hostname": name,
+            "ip": ip,
+            "user": user,
+            "key": " ".join(key.split()[:2]),
+        }
     cmd = "python3 -I -c " + shlex.quote(Path(__file__).read_text()) + " _install"
     with tempfile.TemporaryDirectory() as tmp:
         data = {
@@ -207,7 +262,7 @@ if [ -n "${SSH_CONNECTION:-}" ]; then echo "$SSH_CONNECTION"|awk '{print $3}'; e
             )
             data["public"] = " ".join(key.with_suffix(".pub").read_text().split()[:2])
         for host in hosts:
-            packet = dict(data)
+            packet = dict(data, target=host)
             if host != args.git and key.exists():
                 packet["private"] = key.read_text()
             admin(host, via, cmd, json.dumps(packet))

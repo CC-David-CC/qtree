@@ -46,7 +46,7 @@ class Controller(IsolatedAsyncioTestCase):
             patch.object(jobs, "journal", lambda: journal.journal(self.path))
         )
         self.host = self.enterContext(
-            patch.object(portable.socket, "gethostname", return_value="surface16-1")
+            patch.object(portable.team_access, "local_name", return_value="surface16-1")
         )
         self.model = "qwen4-llm-49-gpu"
         self.thread, self.turn, self.old, self.later = (uid() for _ in range(4))

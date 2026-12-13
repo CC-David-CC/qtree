@@ -6,7 +6,6 @@ import curses
 import difflib
 import os
 import re
-import socket as network
 import subprocess
 import sys
 import textwrap
@@ -16,9 +15,17 @@ from pathlib import Path
 from uuid import UUID
 
 import fleet_config
+import team_access
 from cache_status import status as cache_status
 from fleet import QCODEX, ReceiptPending, branch, helper, read_thread, run, session
-from journal import active_controls, index, recommend, reconcile_preparations, summary, usage
+from journal import (
+    active_controls,
+    index,
+    recommend,
+    reconcile_preparations,
+    summary,
+    usage,
+)
 from warm import cost, cpu_group, quote
 
 
@@ -336,7 +343,7 @@ async def assign(screen, thread, turn):
 
     if turn["status"] != "completed":
         raise ValueError("Choose a completed answer to send")
-    targets = sorted(FLEET.clients - {network.gethostname()})
+    targets = sorted(FLEET.clients - {team_access.local_name()})
     target = prompt(screen, "Destination " + " / ".join(targets) + " > ")
     if not target:
         return
@@ -350,7 +357,7 @@ async def assign(screen, thread, turn):
     model = "qwen4-" + model + "-gpu"
     if model not in models:
         raise ValueError("Choose an available GPU host")
-    question = prompt(screen, "Question for the other Surface (empty cancels) > ")
+    question = prompt(screen, "Question for the other host (empty cancels) > ")
     if not question:
         return
     repo = prompt(screen, "Destination clone path (empty for a scratch folder) > ") or None
@@ -374,9 +381,9 @@ async def view_jobs(screen):
 
     rows = jobs.recent()
     if not rows:
-        detail(screen, "No assignments on this Surface. Press s to send a selected turn.")
+        detail(screen, "No assignments on this host. Press s to send a selected turn.")
         return
-    detail(screen, "Recent assignments on " + network.gethostname()
+    detail(screen, "Recent assignments on " + team_access.local_name()
            + "\nPress q, then type a number to retrieve its result.\n\n"
            + "\n".join(f"{i}. {describe(row)}" for i, row in enumerate(rows, 1)))
     number = prompt(screen, "Read result number (empty cancels) > ")
@@ -400,7 +407,7 @@ async def ui(screen, c, root, rows, socket=None, issues=None, cpu_host=None):
         line(
             screen,
             0,
-            f"Qcodex · {network.gethostname()}   ↑↓ select   Enter read   i cache   m mark   d compare   r refresh   q quit",
+            f"Qcodex · {team_access.local_name()}   ↑↓ select   Enter read   i cache   m mark   d compare   r refresh   q quit",
             curses.A_BOLD,
         )
         line(
@@ -603,13 +610,13 @@ def remote_browser(options):
         args.extend(["--cpu", options.cpu])
     if options.socket:
         if not Path(options.socket).is_absolute() or not options.socket.isprintable():
-            raise ValueError("Provide an absolute socket path on the remote Surface")
+            raise ValueError("Provide an absolute socket path on the remote host")
         args.extend(["--socket", options.socket])
     if options.list:
         args.append("--list")
     elif not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise ValueError("Use a terminal for the interactive tree or pass --list")
-    return fleet_config.load().ssh(network.gethostname(), options.on, args,
+    return fleet_config.load().ssh(team_access.local_name(), options.on, args,
                                    interactive=not options.list)
 
 
@@ -619,15 +626,15 @@ if __name__ == "__main__":
         epilog="Use qtree on SURFACE to open another tree. Commands with their own --help include "
                "send, jobs, result, review, cache, warm, quote, storage and locate.",
     )
-    p.add_argument("--on", metavar="SURFACE", help="Open the tree on the Surface holding the original chat")
+    p.add_argument("--on", metavar="HOST", help="Open the tree on the host holding the original chat")
     p.add_argument("--expect-host", help=argparse.SUPPRESS)
     p.add_argument("--root")
     p.add_argument("--cpu", metavar="HOST", help="Select a previously copied checkpoint for c and Shift+P")
     p.add_argument("--list", action="store_true")
     p.add_argument("--socket")
     options = p.parse_args()
-    if options.expect_host and options.expect_host != network.gethostname():
-        p.error("Unexpected destination Surface")
+    if options.expect_host and options.expect_host != team_access.local_name():
+        p.error("Unexpected destination host")
     if options.cpu is not None:
         if not options.root:
             p.error("--cpu requires the explicit source chat --root THREAD")

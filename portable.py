@@ -1,11 +1,10 @@
-"""Transfer explicitly selected plain-text turns to a fresh Surface Qcodex thread."""
+"""Transfer explicitly selected plain-text turns to a fresh Qcodex thread."""
 
 import argparse
 import asyncio
 import hashlib
 import json
 import re
-import socket
 import subprocess
 import sys
 import tempfile
@@ -14,6 +13,7 @@ from uuid import UUID, uuid4
 
 import assignments as jobs
 import fleet_config
+import team_access
 from fleet import ROOT, ReceiptPending, branch, helper, read_thread, run, session
 from journal import summary, usage
 from workspace import messages, worktree
@@ -53,7 +53,7 @@ def uuid(value):
 def prepare(source, turns, target, model, prompt, repo=None, task=None, *, fresh=False):
     selection = select(source, turns[-1], turns)
     data = dict(
-        origin=socket.gethostname(),
+        origin=team_access.local_name(),
         target=target,
         source=source["id"],
         through=turns[-1],
@@ -75,7 +75,7 @@ def prepare(source, turns, target, model, prompt, repo=None, task=None, *, fresh
 def validate(data):
     origin, target = data["origin"], data["target"]
     if origin not in FLEET.clients or target not in FLEET.clients or origin == target:
-        raise ValueError("Select a different configured Surface")
+        raise ValueError("Select a different configured host")
     if not re.fullmatch(r"qwen4-[a-z0-9-]+-gpu", data["model"]):
         raise ValueError(
             "A new text handoff needs a GPU. Use c on an existing GPU chat for a CPU continuation."
@@ -90,7 +90,7 @@ def validate(data):
         raise ValueError("Choose both a repository and a short task name, or neither")
     if data["repo"] and not Path(data["repo"]).is_absolute():
         raise ValueError(
-            "Use the absolute path of an existing clone on the other Surface"
+            "Use the absolute path of an existing clone on the other host"
         )
     uuid(data["source"])
     if "attempt" in data:
@@ -152,7 +152,7 @@ async def read_result(base):
     """Read the exact saved reply and receipt. Never submit a turn here."""
     row = jobs.get(base["job"])
     jobs.check(base, row)
-    if row["target"] != socket.gethostname():
+    if row["target"] != team_access.local_name():
         raise ValueError("Unexpected result host")
     if "turn" not in row:
         return row
@@ -182,7 +182,7 @@ async def read_result(base):
 
 
 async def receive(data):
-    if data["target"] != socket.gethostname():
+    if data["target"] != team_access.local_name():
         raise ValueError("Unexpected destination host")
     context = validate(data)
     base = jobs.identity(data)
@@ -225,7 +225,7 @@ async def receive(data):
 
 async def exchange(base, data=None):
     """Send prompts on stdin only. A status request cannot run a new prompt."""
-    if base["origin"] != socket.gethostname():
+    if base["origin"] != team_access.local_name():
         raise ValueError("Unexpected assignment origin")
     command = FLEET.ssh(base["origin"], base["target"], ["_assignment"])
     packet = (
@@ -257,7 +257,7 @@ async def submit(data):
 async def result(job):
     row = jobs.get(job)
     base = {key: row[key] for key in jobs.IDENTITY}
-    if row["target"] == socket.gethostname():
+    if row["target"] == team_access.local_name():
         return await read_result(base)
     return await exchange(base)
 

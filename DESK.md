@@ -169,6 +169,33 @@ The host also needs a user systemd session and the corresponding
 dedicated transient services. Existing terminals and externally managed
 servers remain outside these controls.
 
+### Using one machine for app servers and inference
+
+List the same alias in both `clients` and `inference_hosts` in each
+participant’s private `~/.config/qtree/fleet.toml`. A deployment with
+three Surfaces, a project home and three inference machines can use
+these two settings alongside its existing relay and reader definitions.
+
+```toml
+clients = ["surface16-1", "surface16-2", "surface13-8", "naked-builder", "llm-49", "llm-60", "r730"]
+inference_hosts = ["llm-49", "llm-60", "r730"]
+```
+
+Follow [shared enrollment](WRITERS.md) with the full client list and
+use the hostname pin for any alias that differs from the system name.
+Restart the qtree services and reopen Desk once the configuration is in
+place. Check `qtree access health`, `qcodex doctor` and `codex login status`
+on the new hosts. Keep credentials outside Git.
+
+**Fleet** shows the machine in both sections. **Manage** controls
+dedicated app servers. The **Inference pool** shows WebOS workers.
+Both sections share one RAM and disk reading for that machine.
+Starting or stopping a dedicated app server leaves its PCC services alone.
+Desk membership grants shared project authority. A separate checkout
+registration enables placement for each selected project.
+
+### Register a checkout
+
 Link the project on each client and enroll an existing clean clone at
 the same commit. Run the enrollment command on the home too. Supply
 the same trusted profile on each machine.
