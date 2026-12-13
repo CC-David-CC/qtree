@@ -111,7 +111,34 @@ def run(files, argv, *, timeout=120, tools=TOOLS, rust=RUST, cap=8 << 20):
         return p.returncode, a.decode(errors="replace"), b.decode(errors="replace")
 
 
-def check(files, argv, marker=None):
+def diagnostic(stderr, path, source):
+    """Project only known exception types and positions in the assigned source."""
+    issue = re.search(
+        r"^(NameError|SyntaxError|IndentationError|ImportError|ModuleNotFoundError|"
+        r"KeyError|IndexError|AttributeError|TypeError|ValueError|AssertionError):",
+        stderr,
+        re.M,
+    )
+    if not issue:
+        return None
+    frames = re.findall(
+        r'^\s*File "/work/' + re.escape(path) + r'", line ([1-9][0-9]{0,6})\b',
+        stderr[: issue.start()],
+        re.M,
+    )
+    hint = issue[1]
+    if frames and int(frames[-1]) <= len(source.splitlines()):
+        hint += " at candidate line " + frames[-1]
+    if issue[1] == "NameError":
+        missing = re.match(
+            r" name '([a-zA-Z_]\w{0,63})' is not defined", stderr[issue.end() :]
+        )
+        if missing and re.search(r"\b" + re.escape(missing[1]) + r"\b", source):
+            hint += " (undefined " + missing[1] + ")"
+    return hint
+
+
+def check(files, argv, marker=None, *, candidate=None):
     status, out, err = run(files, argv)
     text = out + "\n" + err
     counts = re.findall(r"Ran (\d+) tests? in ", text)
@@ -131,7 +158,7 @@ def check(files, argv, marker=None):
             and "AssertionError" in text
             and re.search(r"^FAILED \(failures=\d+\)\s*$", text, re.MULTILINE)
         )
-    return dict(
+    report = dict(
         command=argv,
         exit=status,
         passed=ok,
@@ -139,3 +166,8 @@ def check(files, argv, marker=None):
         tests=int(counts[-1]) if counts else None,
         output_sha256=hashlib.sha256(text.encode()).hexdigest(),
     )
+    if not ok and candidate is not None:
+        hint = diagnostic(err, candidate, files[candidate])
+        if hint:
+            report["diagnostic"] = hint
+    return report

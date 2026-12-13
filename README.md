@@ -20,6 +20,12 @@ job from that commit.
 
 [Project workflows and code maps](CODE_WORKFLOWS.md) · [Pilot results](CODE_RESULTS.md) · [Complaint-to-branch trial and eight-level scorecard](REPAIR_RESULTS.md)
 
+For an assigned feature, one approval can cover several files and related
+repositories. The home tests the selected commits together and returns one
+reviewable result with a local branch in each repository. See the
+[setup and controls](CODE_WORKFLOWS.md#build-an-assigned-feature-across-files-or-repositories)
+and [Levels 5 and 6 results](BUILD_RESULTS.md).
+
 ## Let software manage the work
 
 [Deterministic harness](HARNESS.md) · [Qualification results](HARNESS_RESULTS.md)

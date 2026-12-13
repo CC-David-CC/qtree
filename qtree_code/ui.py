@@ -174,6 +174,8 @@ def describe(row, lines):
 
 
 def describe_build(row, v, lines):
+    if v.get("qualification") == "scripted":
+        lines.append("Scripted qualification · local replies · no inference")
     lines.append(
         "Build " + v["build_name"] + " · local branches only · no merge or push"
     )
@@ -236,6 +238,14 @@ def describe_build(row, v, lines):
                     "Changed " + ", ".join(repo["files"]),
                 ]
             )
+            for ident, reports in repo["parts"].items():
+                count = sum(r["tests"] or 0 for r in reports)
+                lines.append(
+                    "  "
+                    + ident
+                    + " · "
+                    + (str(count) + " tests passed" if count else "checks passed")
+                )
             for check in repo["suite"]:
                 lines.append(
                     "Passed "
@@ -301,7 +311,19 @@ async def menu_for(a, project):
     if op == "team-code-history":
         rows = await service.request(project, "list")
         items = [
-            option(r["name"] + " · " + r["state"], r["rid"], op="result", args=r["rid"])
+            option(
+                (
+                    "Scripted · "
+                    if r.get("code", {}).get("qualification") == "scripted"
+                    else ""
+                )
+                + r["name"]
+                + " · "
+                + r["state"],
+                r["rid"],
+                op="result",
+                args=r["rid"],
+            )
             for r in rows
             if "code" in r
         ]

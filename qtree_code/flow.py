@@ -438,7 +438,7 @@ def config(ctx, backend=None, codex=None):
     if ctx.get("assembly"):
         if (
             ctx.get("code") != VERSION
-            or ctx["assembly"] != assembly.VERSION
+            or ctx["assembly"] not in assembly.SUPPORTED
             or ctx["application_revision"] != 3
         ):
             raise ValueError("Unsupported build revision")
@@ -673,6 +673,7 @@ def summary(j, row):
         data.update(
             members=ctx["members"],
             build_name=ctx["build_name"],
+            qualification=ctx.get("qualification"),
             fixtures=ctx["fixtures"],
             assignments={},
         )

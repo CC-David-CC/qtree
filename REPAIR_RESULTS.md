@@ -36,12 +36,18 @@ request that needed its input still received it. No real peer was probed.
 | 2 · Given function and failing example | 1/1 | 9.574 | 10,598 | 0 | 0/1 | 0/1 |
 | 3 · Given failing example | 1/1 | 9.687 | 10,064 | 0 | 0/1 | 0/1 |
 | 4 · Complaint alone | 0/1 | 5.852 | 4,802 | 0 | — | — |
-| 5 · Decompose a multi-file feature | Untested | — | — | — | — | — |
-| 6 · Implement across repositories | Untested | — | — | — | — | — |
+| 5 · Assigned multi-file build | [5/6](BUILD_RESULTS.md) | 178.229 | 59,508 | 0 | 0/5 | — |
+| 6 · Assigned multi-repository build | [3/7](BUILD_RESULTS.md) | 202.484 | 112,440 | 0 | 0/3 | — |
 | 7 · Complete a WebOS business workflow | Untested | — | — | — | — | — |
 | 8 · Discover, prioritize and repair across WebOS | Untested | — | — | — | — | — |
 
-Each tested row represents a single attempt on the same historical defect.
+Levels 1–4 each represent a single attempt on the same historical defect.
+Levels 5–6 sum all live attempts at two different features, including
+failures and follow-ups with revised instructions. Several runs overlapped.
+The registered regressions passed on every delivered build. These levels
+have no independent false-accept rate. Review found documentation and
+exception-handling issues in earlier passing branches. The selected
+follow-ups addressed them. See the [complete build scorecard](BUILD_RESULTS.md).
 A dash means no measurement. Time runs from approval to the terminal
 journal event. Human signals count decisions required during execution.
 An operator defined the fixture and scope before approval and reviewed
@@ -72,8 +78,8 @@ the separate assessment. Neither rate estimates reliability on other bugs.
   The two trees were identical. After verifying the exact one-line diff,
   a separate disposable checkout of that tree passed all 71 historical
   tests, including two tests that require their own sandbox.
-* **Level 5** remains open. In the previous Number Lab feature, a person
-  had already split the implementation and documentation into assignments.
+* **Levels 5 and 6** demonstrate coordination of operator-defined assignments.
+  Independent decomposition of an arbitrary feature remains open.
 
 ## What changed in the running application
 

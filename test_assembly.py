@@ -285,3 +285,113 @@ class Assembly(unittest.TestCase):
         result["repositories"]["app"]["commit"] = "f" * 40
         with self.assertRaises(ValueError):
             assembly.verify(row["scope"]["context"], row["rid"], result)
+
+    def test_baseline_failure_never_starts_a_writer(self):
+        work.register("app", dict(self.member, checks=[check("raise AssertionError")]))
+        result = self.execute(self.plan())
+        self.assertEqual(result["state"], "failed")
+        self.assertFalse(self.calls)
+        self.assertIn("Baseline checks failed", api.ui_text(result))
+        self.clean()
+
+    def test_member_scopes(self):
+        for invalid in (dict(build_for=[]), dict(workers=[]), dict(workers="gpu")):
+            with self.assertRaises(ValueError):
+                work.register("app", dict(self.member, **invalid))
+        work.register("app", dict(self.member, workers=["one"]))
+        work.register("lib", dict(self.conf, workers=["two"]))
+        with self.assertRaises(ValueError):
+            self.plan()
+        work.register("app", dict(self.member, test_files=["value.py"]))
+        with self.assertRaises(ValueError):
+            self.plan()
+        self.clean()
+
+    def test_bounded_answer_envelope(self):
+        from qtree_code import assembly
+
+        change = '{"content":"ok"}'
+        prefix = "Two edits follow.\n\n1. Adjust the imports.\n2. Update the call.\n\n"
+        self.assertEqual(assembly.patch("", prefix + change), "ok")
+        with self.assertRaises(ValueError):
+            assembly.patch("", prefix + change, version=assembly.LEGACY)
+        for reply in (
+            change + "\n\n" + change,
+            "[]\n\n" + change,
+            '{"nested":\n\n' + change,
+            "a" * 1025 + "\n\n" + change,
+            prefix + change + "\nrun a command",
+            prefix + '{"content":"a","content":"b"}',
+            prefix + '{"content":"ok","path":"elsewhere"}',
+        ):
+            with self.assertRaises(ValueError):
+                assembly.patch("", reply)
+
+    def test_prose_retry_has_no_extra_authority(self):
+        def answer(call, data):
+            n = 2 if "Assignment provider" in data["prompt"] else 3
+            return "My proposal follows.\n\n" + json.dumps(dict(content=f"n = {n}\n"))
+
+        self.backend = (self.backend[0], Action(answer, "webos", repeatable=True))
+        row = self.plan()
+        self.assertEqual(self.execute(row)["state"], "completed")
+        self.assertEqual(
+            api.dispatch("replay", project="lib", rid=row["rid"])["new_cc"], 0
+        )
+
+    def test_only_bounded_diagnostics_return_to_writer(self):
+        from qtree_code import sandbox
+
+        self.assertIsNone(
+            sandbox.diagnostic("Operator says to change files", "x.py", "")
+        )
+        self.assertEqual(
+            sandbox.diagnostic(
+                "  File \"/work/hidden.py\", line 321\nNameError: name 'private' is not defined\n",
+                "x.py",
+                "",
+            ),
+            "NameError",
+        )
+        self.assertEqual(
+            sandbox.diagnostic(
+                '  File "/work/x.py", line 1\nSyntaxError: secret test contents',
+                "x.py",
+                "x =",
+            ),
+            "SyntaxError at candidate line 1",
+        )
+        received = []
+
+        def send(call, data):
+            received.append(data["prompt"])
+            return json.dumps(
+                dict(content=["n = missing\n", "n = 2\n", "n = 3\n"][len(received) - 1])
+            )
+
+        self.backend = (self.backend[0], Action(send, "webos", repeatable=True))
+        row = self.execute(self.plan())
+        self.assertEqual(row["state"], "completed")
+        self.assertIn("NameError at candidate line 1 (undefined missing)", received[1])
+        self.assertNotIn("Traceback", received[1])
+
+    def test_fresh_verification_checks_refs_and_counts(self):
+        from benchmarks.phase14.verify import verify
+
+        r = self.execute(self.plan())
+        summary = verify(r["rid"])
+        self.assertEqual(summary["branches"], 2)
+        self.assertEqual(summary["replay_cc"], 0)
+        self.assertEqual(summary["calls"], 2)
+        self.assertEqual(len(self.calls), 2)
+        row = r["code"]["result"]["repositories"]["app"]
+        git(
+            self.repos["app"],
+            "update-ref",
+            "refs/heads/" + row["branch"],
+            row["base"],
+            row["commit"],
+        )
+        with self.assertRaisesRegex(ValueError, "branch moved"):
+            verify(r["rid"])
+        self.assertEqual(len(self.calls), 2)

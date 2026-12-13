@@ -322,3 +322,104 @@ Check the profile's worker names against the enrolled fleet before
 registration. On each client run `qtree project link health-lab HOME_HOST`.
 The general project link uses the README. The separate code profile
 defines the approved read and edit paths.
+
+## Build an assigned feature across files or repositories
+
+Select a project with a registered `assembly` profile. One approved
+`/fanout --build` starts the complete graph. The project home can keep
+working after the Surface disconnects. The two lab projects are opt-in.
+
+```text
+/project number-build-lab
+/fanout --build Add configurable increments to the Number Lab generator and expose them through a documented command line.
+```
+
+Read the preview before approving. It lists the pinned revisions,
+workers, rates, spending limit, assignments, prerequisites, registered
+test files, checks and integration fixture fingerprints. A project has
+one registered build plan. The text you supply adds requirements inside
+that plan. Changing the files or dependencies requires the project
+operator to update the profile and obtain a new approval.
+
+Use `/team` → **Workflow history** or `/result wf-…` in the selected
+project. A verified result lists one local branch and commit per member.
+Choose **Explore engine** or **Explore client**, then **Git changes**.
+The map for a failed run stays on the approved base. A scripted control is
+labelled in history and in the result. Source, raw replies, diffs and run
+IDs stay in private storage.
+
+For a single writer at a time use `/fanout --build --serial DESCRIPTION`.
+This limits concurrency. A serial run can still use several eligible GPUs
+in turn. To pin a single group, use the CLI on a linked machine.
+
+```bash
+qtree code --project number-build-lab build \
+  'Add signed increments, a CLI and usage examples' \
+  --serial --workers qwen4-llm-60-gpu
+qtree code --project number-build-lab approve RUN_ID PROOF
+qtree code --project number-build-lab status RUN_ID
+qtree code --project number-build-lab replay RUN_ID
+```
+
+### Configure the graph on the project home
+
+See the [one-repository profile](benchmarks/phase14/numbers.py) and
+[paired profiles](benchmarks/phase14/projects.py). The [measured
+trials](BUILD_RESULTS.md) distinguish local controls from live Qwen work.
+
+1. Register distinct, clean Git repositories on one project home.
+   Each member has its own `read` files, test-only dependencies, fixed
+   regression commands and optional worker and credit limits. A non-owner
+   must grant the owner the exact writable paths under `build_for`,
+   including any newly added tests. Keep `test_files` outside `read`.
+2. Give the owner an `assembly` with a name, repository aliases mapped to
+   project names under `members`, 1–16 `parts` and joint `checks`.
+   Include the owner. Each part specifies `id`, `repo`, `path`, `goal`
+   and independent checks. Optional `needs` entries refer to part IDs.
+   Assign each file once. Mark new files with `create`. Optional
+   `window` selects a one-based source excerpt. It limits prompt context.
+   The write grant applies to the assigned file.
+3. Supply any new frozen `tests` by member alias and path. Supply
+   integration-only `fixtures` by path. The home stages tests alongside
+   the changes and runs the joint commands in a fresh sandbox containing
+   one folder per alias and an `acceptance/` fixture directory. Only
+   registered files enter the sandbox. Tests run with no network or
+   access to the live checkouts, private keys or the Git database.
+4. Review the common worker pool and the smallest applicable per-call
+   and total limits. Only approved GPU groups participate in this build
+   mode. CPU preparation, external research, OpenAI fallback, arbitrary
+   part selection and `--from` are unavailable in the coordinated plan.
+   Ordinary single-project workflows remain available on their profiles.
+
+### What a verified result means
+
+The home tests every original snapshot before calling a writer. Each
+writer receives one file assignment and bounded prerequisite diffs.
+Accepted changes in the same repository accompany dependent checks.
+Independent assignments may run concurrently. A rejection permits one
+new proposal against the original source. Only an allowed exception
+category, a position in the assigned candidate and, where applicable,
+an undefined name found in that source can be extracted from stderr.
+The worker cannot select shell commands, alter acceptance tests or grant
+itself another file.
+
+The home assembles a commit per repository, reads the committed blobs
+back from Git and reruns the existing, assignment and joint checks.
+The evidence digest covers the plan, bases, tests, trees, commits and
+reports. The result is local. Publication and integration into main
+remain separate decisions.
+
+Git has no atomic transaction across independent repositories. During
+a crash a subset of refs may exist. Delivery compares existing refs with
+the tested IDs and resumes missing refs without calling the writers
+again. A conflicting ref stops the operation. Treat the run as delivered
+only after the verified result appears. If the project home stops,
+inspect the job and use `qtree code --project PROJECT resume RUN_ID`
+for an interrupted, paused job after resolving the cause.
+
+Replay checks the recorded graph, receipts and evidence without new
+inference. For a fresh check, from a qtree source checkout on the
+original home run `python3 -m benchmarks.phase14.verify RUN_ID`.
+This additionally checks current branch tips, parent IDs, file lists,
+test digests and counts, then executes the checks again. It requires
+the registered project bases and profiles to remain unchanged.

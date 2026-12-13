@@ -16,10 +16,23 @@ from team_git import git
 
 from . import index, sandbox, work
 
-VERSION = "assembly-1"
+LEGACY = "assembly-1"
+VERSION = "assembly-3"
+SUPPORTED = (LEGACY, "assembly-2", VERSION)
 
 
 def validate(project, conf):
+    if not isinstance(conf.get("build_for", {}), dict):
+        raise ValueError("Use a map of project grants")
+    if "workers" in conf:
+        workers = conf["workers"]
+        if (
+            not isinstance(workers, list)
+            or not workers
+            or not all(isinstance(w, str) and w for w in workers)
+            or len(set(workers)) != len(workers)
+        ):
+            raise ValueError("Require distinct approved workers")
     for owner, paths in conf.get("build_for", {}).items():
         name(owner)
         if (
@@ -98,8 +111,10 @@ def validate(project, conf):
     if {key for key, _ in targets} != set(members):
         raise ValueError("Assign work in every member")
     dependencies(a["parts"])
+    if not all(isinstance(a.get(k, {}), dict) for k in ("tests", "fixtures")):
+        raise ValueError("Use maps for registered evidence")
     for alias, files in a.get("tests", {}).items():
-        if alias not in members:
+        if alias not in members or not isinstance(files, dict):
             raise ValueError("Unknown test owner")
         for path, text in files.items():
             if not sandbox.path_ok(path) or (alias, path) in targets:
@@ -184,8 +199,8 @@ def scope(project, conf, brief, request, version, codex):
             raise ValueError(
                 "Missing source or creation would replace an existing file"
             )
-        if set(create) & set(c.get("test_files", [])):
-            raise ValueError("Test dependencies may not overlap new files")
+        if set(c["read"]) & set(c.get("test_files", [])):
+            raise ValueError("Keep test-only dependencies outside writer scope")
         m = index.build(
             member, repo, base, sorted(c["read"]), history=False, semantic=False
         )
@@ -306,8 +321,18 @@ def compile_flow(ctx):
     )
 
 
-def patch(text, reply):
+def patch(text, reply, *, version=VERSION):
     """Apply bounded exact edits only to the file selected by the operator."""
+    if not isinstance(reply, str):
+        raise ValueError("Expected a text reply")
+    if version != LEGACY:
+        # Only a short prose preamble separated by a blank line. Never scan
+        # past earlier structured answers, code blocks or trailing commands.
+        start = reply.find("{")
+        if 0 < start <= 1024:
+            prefix = reply[:start]
+            if prefix.endswith("\n\n") and not re.search(r"[{}\[\]]|\x60{3}", prefix):
+                reply = reply[start:]
     fence = re.fullmatch(r"\x60{3}(?:json)?\s*(.*?)\s*\x60{3}", reply.strip(), re.S)
     obj = strict_json(fence[1] if fence else reply)
     if isinstance(obj, dict) and set(obj) == {"content"}:
@@ -340,8 +365,8 @@ def snapshot(repo, rev, config, extra=()):
     return index.sources(repo, rev, sorted(names), test_only=True)
 
 
-def report(files, commands):
-    return [sandbox.check(files, cmd) for cmd in commands]
+def report(files, commands, *, candidate=None):
+    return [sandbox.check(files, cmd, candidate=candidate) for cmd in commands]
 
 
 def fail(reason, **details):
@@ -408,6 +433,13 @@ class Build:
             + form
             + "\n"
         )
+        if self.ctx["assembly"] != LEGACY:
+            prompt += (
+                "The repository label is not part of the file path. "
+                "Within this repository your exact relative path is "
+                + p["path"]
+                + ".\n"
+            )
         if p.get("required"):
             prompt += "Include these phrases " + canonical(p["required"]) + "\n"
         if data["parents"]:
@@ -441,7 +473,7 @@ class Build:
                 files[parent["path"]] = parent["text"]
         src = files.get(path, "")
         try:
-            text = patch(src, data["reply"])
+            text = patch(src, data["reply"], version=self.ctx["assembly"])
             if not all(s in text for s in p.get("required", [])):
                 raise ValueError("Missing required phrase")
         except (
@@ -463,10 +495,20 @@ class Build:
         with work.checkout(self.repos[k], base) as area:
             changes = {q: v for q, v in files.items() if self.files[k].get(q) != v}
             work.stage(area, changes, set(changes) - self.files[k].keys())
-            rows = report(files | self.tests.get(k, {}), p["checks"])
+            rows = report(
+                files | self.tests.get(k, {}),
+                p["checks"],
+                candidate=path if self.ctx["assembly"] == VERSION else None,
+            )
         if not all(v["passed"] for v in rows):
+            hints = list(
+                dict.fromkeys(r["diagnostic"] for r in rows if r.get("diagnostic"))
+            )
+            extra = (" " + ", ".join(hints[:2]) + ".") if hints else ""
             return fail(
-                "Registered checks failed. Start again from the original source.",
+                "Registered checks failed."
+                + extra
+                + " Start again from the original source.",
                 part=p["id"],
                 reports=rows,
                 diff=diff,
@@ -608,14 +650,16 @@ class Build:
 
     def actions(self):
         local = {
-            n: Action(getattr(self, n), "code", repeatable=True, version=VERSION)
+            n: Action(
+                getattr(self, n), "code", repeatable=True, version=self.ctx["assembly"]
+            )
             for n in ("baseline", "packet", "evaluate", "prepare")
         }
         local["deliver"] = Action(
             self.deliver,
             "code",
             recover=self.deliver,
-            version=VERSION,
+            version=self.ctx["assembly"],
             description="Compare and create only the verified local branches. Resume by commit ID.",
         )
         return local
@@ -630,6 +674,7 @@ def verify(ctx, rid, manifest):
     repos = manifest["repositories"]
     if (
         set(repos) != set(ctx["members"])
+        or set(manifest["baseline"]) != set(repos)
         or not checked(manifest["suite"], ctx["checks"])
         or manifest["evidence"]
         != digest([ctx, repos, manifest["suite"], manifest["baseline"]])
@@ -642,7 +687,8 @@ def verify(ctx, rid, manifest):
             row["base"] != m["base"]
             or row["project"] != m["project"]
             or row["branch"] != "task/" + rid + "/tested"
-            or set(row["files"]) != {p["path"] for p in parts}.union(m["tests"])
+            or set(row["parts"]) != {p["id"] for p in parts}
+            or row["files"] != sorted({p["path"] for p in parts}.union(m["tests"]))
             or not checked(row["suite"], m["checks"])
             or not checked(manifest["baseline"][k], m["checks"])
             or any(not checked(row["parts"][p["id"]], p["checks"]) for p in parts)
