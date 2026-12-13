@@ -1,0 +1,14 @@
+{
+  "read": ["hello.py", "check_hello.py"],
+  "test_files": ["check_hello.py"],
+  "semantic": false,
+  "openai": false,
+  "checks": [["python3", "-m", "unittest", "-q", "check_hello"]],
+  "fix": [
+    {
+      "path": "hello.py",
+      "goal": "Print Hello with two lowercase l characters, followed by one newline.",
+      "checks": [["python3", "-m", "unittest", "-q", "check_hello"]]
+    }
+  ]
+}

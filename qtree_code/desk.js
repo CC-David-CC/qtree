@@ -376,7 +376,7 @@ function reports(rows = []) {
   return rows
     .map(
       (r) =>
-        `<div class="check">${chip(r.passed ? "passed" : "failed")}<div><code>${esc((r.command || []).join(" "))}</code>${r.tests != null ? '<p class="sub">' + num(r.tests) + " tests · exit " + r.exit + "</p>" : ""}</div></div>`,
+        `<div class="check">${chip(r.passed ? "passed" : "failed")}<div><code>${esc((r.command || []).join(" "))}</code>${r.tests != null ? '<p class="sub">' + num(r.tests) + (r.tests === 1 ? " test" : " tests") + " · exit " + r.exit + "</p>" : ""}</div></div>`,
     )
     .join("");
 }
@@ -502,7 +502,7 @@ function showJob(j) {
     body += `<div class="notice warn"><strong>Separate install approval</strong><p>Switch the current version of this registered application on ${esc(i.host)}. The previous version stays on disk.</p>${dl({ Target: i.destination, "Tested commit": i.commit, "Bundle SHA-256": i.artifact.sha256, "Current version": i.previous || "First activation" })}</div>${reports(i.artifact.checks)}${raw("File hashes", i.artifact.files)}`;
   }
   if (j.edits) {
-    body += `<div class="stack tight"><h3>${j.edits.length} exact edits · no model calls</h3>${j.edits.map((e) => `<div class="edits"><strong class="mono">${esc(e.path)}</strong><pre class="minus">− ${esc(e.old)}</pre><pre class="plus">+ ${esc(e.new)}</pre></div>`).join("")}</div>`;
+    body += `<div class="stack tight"><h3>${j.edits.length} exact edit${j.edits.length === 1 ? "" : "s"} · no model calls</h3>${j.edits.map((e) => `<div class="edits"><strong class="mono">${esc(e.path)}</strong><pre class="minus">− ${esc(e.old)}</pre><pre class="plus">+ ${esc(e.new)}</pre></div>`).join("")}</div>`;
     if (preview)
       body += raw(
         "Checks and required behavior",
@@ -892,6 +892,7 @@ function projectChange(p) {
   project = p;
   $("project").value = p;
   $("home").textContent = "Home · " + state.projects[p];
+  if (state.initialProject) document.title = "qtree · " + p;
   sessionStorage.setItem("project", p);
   filter = "";
   sourceRid = "";
@@ -1130,7 +1131,7 @@ async function init() {
   const projects = Object.keys(state.projects);
   $("project").innerHTML = projects.map((p) => opt(p)).join("");
   if (projects.length) {
-    const saved = sessionStorage.getItem("project");
+    const saved = state.initialProject || sessionStorage.getItem("project");
     projectChange(
       projects.includes(saved)
         ? saved
@@ -1142,7 +1143,7 @@ async function init() {
     $("new").disabled = true;
     $("project").disabled = true;
   }
-  await navigate("fleet");
+  await navigate(state.initialProject ? "code" : "fleet");
   setInterval(async () => {
     if (
       !live ||

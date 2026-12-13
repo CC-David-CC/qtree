@@ -1,5 +1,11 @@
 # Qtree Desk and supervised project jobs
 
+[New to Desk? Open the Hello lesson](examples/hello/README.md) to try one
+file change, one test and a saved result. With an existing project,
+use `qtree desk --project NAME` to open its **Source** view directly.
+The project must already be registered or linked on that computer.
+The option changes the starting view only. It grants no extra permissions.
+
 Use `qtree desk` on a Surface. Chromium opens **Fleet**. Choose a project in
 the sidebar, then **Jobs** or **New job**. The project home owns the
 workflow even when the browser closes. The local browser service stops

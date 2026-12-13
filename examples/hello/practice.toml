@@ -1,0 +1,3 @@
+# The lesson runs under the current user on this computer. No remote hosts.
+clients = []
+inference_hosts = []

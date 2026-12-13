@@ -44,7 +44,7 @@ class Browser(unittest.TestCase):
             self.assertEqual(set(desk.gauges()), {"both", "compute"})
 
     def test_session_boundary(self):
-        controller, url = team_desk.server(agent=True)
+        controller, url = team_desk.server(agent=True, project="lab")
         self.addCleanup(controller.server_close)
         t = threading.Thread(target=controller.serve_forever, daemon=True)
         t.start()
@@ -70,7 +70,11 @@ class Browser(unittest.TestCase):
 
         req = '{"op":"init"}'
         with patch.object(team, "projects", return_value={"lab": db.HOME}):
-            self.assertTrue(ask(req)[1]["agent"])
+            initial = ask(req)[1]
+            self.assertTrue(initial["agent"])
+            self.assertEqual(initial["initialProject"], "lab")
+            with patch.object(team, "projects", return_value={"other": db.HOME}):
+                self.assertEqual(ask(req)[0], 400)
             for bad in (
                 dict(Origin="null"),
                 dict(Host="localhost"),

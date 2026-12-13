@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Qtree · Hello, your first project</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23ff824e'/%3E%3Cpath stroke='%2318232b' stroke-width='3' fill='none' d='M10 6v22M10 18q0-9 15-9M10 16q0 9 15 9'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --ink: #182832;
+        --dim: #506575;
+        --muted: #657784;
+        --sea: #006956;
+        --mint: #e2f5ee;
+        --pale: #f4f7f8;
+        --line: #d8e1e4;
+        --orange: #be3b12;
+        --peach: #fff0e8;
+        --blue: #285995;
+        --ice: #eaf2ff;
+        --white: #fff;
+        font:
+          17px/1.55 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: #f4f6f6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      ol,
+      pre,
+      figure,
+      dl,
+      dd {
+        margin: 0;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        border: 1px solid var(--line);
+        padding: 0.54rem 0.86rem;
+        border-radius: 10px;
+        background: white;
+        font-weight: 650;
+        font-size: 0.91rem;
+        transition:
+          background 0.12s,
+          border-color 0.12s;
+      }
+      button:hover {
+        background: #f0f5f9;
+        border-color: #91aaba;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #347dec;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        color: #88949a;
+        background: #f3f5f5;
+        cursor: default;
+      }
+      button.primary {
+        color: white;
+        background: var(--orange);
+        border-color: var(--orange);
+        box-shadow: 0 2px 4px #93250017;
+      }
+      button.primary:hover {
+        background: #9c300f;
+      }
+      button.dark {
+        background: #253d4b;
+        color: white;
+        border-color: #253d4b;
+      }
+      button.dark:hover {
+        background: #13232f;
+      }
+      .wrap {
+        width: min(1150px, 94%);
+        margin: auto;
+      }
+      .row,
+      .between,
+      .logo,
+      .actions,
+      .tags {
+        display: flex;
+        gap: 0.65rem;
+        align-items: center;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .row,
+      .between,
+      .actions,
+      .tags {
+        flex-wrap: wrap;
+      }
+      .top {
+        background: #172832;
+        color: #fff;
+      }
+      .top .wrap {
+        min-height: 76px;
+        padding: 14px 0;
+      }
+      .logo {
+        font-weight: 760;
+        letter-spacing: -0.03em;
+        font-size: 1.28rem;
+      }
+      .logo svg {
+        width: 36px;
+      }
+      .logo span {
+        border-left: 1px solid #50616b;
+        padding-left: 0.8rem;
+        margin-left: 0.2rem;
+        font-size: 0.97rem;
+        color: #d3dfe5;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+      .top button {
+        border-color: #526571;
+        background: #243944;
+        color: #fff;
+        font-weight: 530;
+      }
+      .top button:hover {
+        background: #324c59;
+      }
+      .top .offline {
+        color: #b2e8d5;
+        font-size: 0.82rem;
+      }
+      .offline:before,
+      .dot:before {
+        content: "";
+        display: inline-block;
+        width: 0.54rem;
+        height: 0.54rem;
+        background: #26ae83;
+        border-radius: 50%;
+        margin-right: 0.42rem;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 0.4rem;
+        padding: 1.4rem 0 1.1rem;
+      }
+      nav button {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.55rem;
+        min-width: 0;
+        padding: 0.64rem 0.45rem 0.76rem;
+        border: none;
+        border-bottom: 3px solid var(--line);
+        border-radius: 5px 5px 0 0;
+        font-size: 0.9rem;
+        font-weight: 620;
+        color: var(--dim);
+        background: transparent;
+      }
+      nav i,
+      .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 1.55rem;
+        height: 1.55rem;
+        border-radius: 50%;
+        font-size: 0.8rem;
+        background: #e1e8eb;
+        font-weight: 720;
+        font-style: normal;
+      }
+      nav [aria-current] {
+        border-color: var(--orange);
+        color: var(--orange);
+      }
+      nav [aria-current] i {
+        background: var(--orange);
+        color: white;
+      }
+      nav .past {
+        border-color: #88c7b7;
+        color: var(--sea);
+      }
+      nav .past i {
+        background: var(--mint);
+      }
+      main {
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        background: #fff;
+        box-shadow: 0 6px 28px #203d4608;
+        overflow: hidden;
+      }
+      .lesson {
+        display: grid;
+        grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.23fr);
+        gap: 2rem;
+        padding: clamp(1.25rem, 3.1vw, 2.25rem);
+        align-items: start;
+      }
+      .intro,
+      .stack,
+      .talk,
+      article {
+        display: grid;
+        gap: 1rem;
+        align-content: start;
+        min-width: 0;
+      }
+      .intro {
+        padding-top: 0.15rem;
+      }
+      .eyebrow {
+        font-size: 0.73rem;
+        font-weight: 760;
+        text-transform: uppercase;
+        letter-spacing: 0.13em;
+        color: var(--orange);
+      }
+      h1 {
+        font-size: clamp(1.9rem, 3.1vw, 2.6rem);
+        line-height: 1.11;
+        letter-spacing: -0.046em;
+        text-wrap: balance;
+      }
+      h1:focus {
+        outline: 0;
+      }
+      h2 {
+        font-size: 1.15rem;
+        letter-spacing: -0.02em;
+        line-height: 1.3;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      p {
+        color: var(--dim);
+      }
+      p strong,
+      li strong {
+        color: var(--ink);
+      }
+      .lead {
+        font-size: 1.06rem;
+      }
+      .small,
+      small {
+        font-size: 0.85rem;
+        color: var(--dim);
+      }
+      ol,
+      ul {
+        padding-left: 1.35em;
+      }
+      li {
+        padding-left: 0.2rem;
+      }
+      li + li {
+        margin-top: 0.62rem;
+      }
+      li::marker {
+        color: var(--orange);
+        font-weight: 700;
+      }
+      code,
+      kbd,
+      pre,
+      .mono {
+        font:
+          0.9em/1.5 "Liberation Mono",
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      code,
+      kbd {
+        padding: 2px 5px;
+        background: #eaf0f3;
+        color: #193b4e;
+        border-radius: 5px;
+        font-weight: 570;
+      }
+      kbd {
+        border: 1px solid #c8d4da;
+        border-bottom-width: 2px;
+        white-space: nowrap;
+      }
+      pre {
+        background: #1a2d39;
+        color: #f1f8fb;
+        padding: 0.9rem 1rem;
+        border-radius: 10px;
+        white-space: pre-wrap;
+        text-align: left;
+      }
+      pre b {
+        color: #ffb494;
+        font-weight: 700;
+      }
+      .callout {
+        background: var(--ice);
+        color: #234e77;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        font-size: 0.92rem;
+      }
+      .ok {
+        background: var(--mint);
+        color: var(--sea);
+      }
+      .warn {
+        background: var(--peach);
+        color: #913412;
+      }
+      .callout strong {
+        color: inherit;
+      }
+      details {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.65rem 0.9rem;
+        font-size: 0.91rem;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--blue);
+        font-weight: 650;
+      }
+      details[open] summary {
+        margin-bottom: 0.62rem;
+      }
+      details p + p,
+      details pre + p,
+      details p + pre {
+        margin-top: 0.6rem;
+      }
+      .demo {
+        border-radius: 16px;
+        background: var(--pale);
+        border: 1px solid var(--line);
+        overflow: hidden;
+        min-width: 0;
+      }
+      .demohead {
+        padding: 0.85rem 1.1rem;
+        background: #e9eff1;
+        font-size: 0.84rem;
+        font-weight: 650;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+        color: #415b6a;
+      }
+      .demohead .tag {
+        font-size: 0.73rem;
+      }
+      .tag {
+        padding: 0.22rem 0.58rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border-radius: 7px;
+        font-size: 0.8rem;
+        font-weight: 690;
+        line-height: 1.5;
+      }
+      .neutral {
+        background: white;
+        color: var(--dim);
+        border: 1px solid var(--line);
+      }
+      .pad {
+        padding: 1.15rem;
+      }
+      .paper {
+        padding: 1rem;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        min-width: 0;
+      }
+      .demo .stack {
+        gap: 0.8rem;
+      }
+      .stack.tight {
+        gap: 0.45rem;
+      }
+      .big {
+        font-size: 1.8rem;
+        font-weight: 730;
+        letter-spacing: -0.03em;
+        line-height: 1.23;
+      }
+      .sign {
+        display: grid;
+        gap: 0.5rem;
+        padding: 1.3rem 1rem;
+        text-align: center;
+        background: #e0f1ef;
+        border-radius: 12px;
+        color: #164b46;
+        overflow-wrap: anywhere;
+      }
+      .sign span {
+        letter-spacing: 0.15em;
+        font-weight: 700;
+        font-size: 0.72rem;
+      }
+      .toggle {
+        display: flex;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+      }
+      .toggle button[aria-pressed="true"] {
+        background: #21495b;
+        color: white;
+        border-color: #21495b;
+      }
+      .toggle button {
+        flex: 1;
+        padding: 0.54rem 0.65rem;
+      }
+      .mini {
+        display: grid;
+        grid-template-columns: 39% 61%;
+        min-height: 316px;
+      }
+      .rail {
+        padding: 1rem 0.68rem;
+        background: #192934;
+        display: grid;
+        gap: 0.2rem;
+        align-content: start;
+        color: #edf5fa;
+      }
+      .rail button {
+        color: #e1edf4;
+        background: transparent;
+        border: none;
+        font-size: 0.88rem;
+        font-weight: 480;
+        text-align: left;
+        padding: 0.42rem 0.58rem;
+      }
+      .rail button:hover,
+      .rail button.selected {
+        background: #344d5c;
+        color: white;
+      }
+      .rail button em {
+        font-style: normal;
+        color: #9dc5d9;
+        display: inline-block;
+        width: 1.58rem;
+      }
+      .rail .cue {
+        box-shadow: inset 0 0 0 2px #ff926a;
+        background: #344551;
+      }
+      .rail label {
+        color: #b4c9d3;
+        font-size: 0.64rem;
+        text-transform: uppercase;
+        font-weight: 680;
+        letter-spacing: 0.1em;
+        margin: 0.85rem 0 0.4rem;
+      }
+      .rail select {
+        width: 100%;
+        font-weight: 650;
+        padding: 0.44rem 0.2rem;
+        border: 1px solid #526773;
+        border-radius: 6px;
+        background: #243a49;
+        min-width: 0;
+        font-size: 0.82rem;
+        color: white;
+      }
+      .rail small {
+        color: #c4d4dc;
+        font-size: 0.73rem;
+        display: block;
+        margin-top: 0.38rem;
+      }
+      .pane {
+        min-width: 0;
+        background: white;
+        padding: 1rem;
+        display: grid;
+        align-content: start;
+        gap: 0.8rem;
+      }
+      .pane pre {
+        font-size: 0.78rem;
+        padding: 0.72rem;
+      }
+      .files {
+        display: grid;
+        gap: 0.42rem;
+      }
+      .files button {
+        padding: 0.42rem 0.58rem;
+        text-align: left;
+        font:
+          0.85rem/1.45 "Liberation Mono",
+          monospace;
+      }
+      .files .focus {
+        border-color: #d74f24;
+        box-shadow: inset 0 0 0 1px #d74f24;
+        color: var(--orange);
+        background: #fff8f5;
+      }
+      .miniStats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+      }
+      .miniStats > div {
+        padding: 0.7rem;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        display: grid;
+        gap: 0.2rem;
+        font-size: 0.77rem;
+        color: var(--dim);
+      }
+      .miniStats b {
+        font-size: 1.4rem;
+        color: var(--ink);
+      }
+      .caption {
+        padding: 0.85rem 1rem;
+        border-top: 1px solid var(--line);
+        font-size: 0.89rem;
+        color: #344f60;
+        background: #fafcfd;
+      }
+      .bubble {
+        display: grid;
+        gap: 0.25rem;
+        background: white;
+        border: 1px solid var(--line);
+        padding: 0.72rem 0.9rem;
+        border-radius: 4px 14px 14px;
+        width: 92%;
+        font-size: 0.93rem;
+      }
+      .bubble.mine {
+        justify-self: end;
+        background: #e5f0fb;
+        border-color: #d5e6f9;
+        border-radius: 14px 4px 14px 14px;
+      }
+      .bubble b {
+        font-size: 0.74rem;
+        color: var(--blue);
+      }
+      .bubble:not(.mine) b {
+        color: var(--sea);
+      }
+      .talk {
+        gap: 0.55rem;
+      }
+      .choice {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        text-align: left;
+        line-height: 1.4;
+      }
+      .choice input {
+        accent-color: var(--orange);
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+        margin: 0.25rem 0;
+      }
+      .choice:has(:checked) {
+        border-color: #df7d5a;
+        box-shadow: inset 0 0 0 1px #df7d5a;
+      }
+      .choice span {
+        display: grid;
+        gap: 0.35rem;
+        min-width: 0;
+      }
+      .choice code {
+        font-size: 0.85rem;
+      }
+      label.choice {
+        cursor: pointer;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.52rem 1rem;
+        font-size: 0.93rem;
+      }
+      .summary dt {
+        color: var(--dim);
+      }
+      .summary dd {
+        text-align: right;
+        overflow-wrap: anywhere;
+        font-weight: 650;
+      }
+      .test {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+        font-size: 0.92rem;
+      }
+      .test .wide {
+        grid-column: 1/-1;
+      }
+      .test b {
+        display: block;
+      }
+      .foot {
+        padding: 1rem clamp(1.25rem, 3.1vw, 2.25rem);
+        border-top: 1px solid var(--line);
+        background: #fcfdfd;
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .foot span {
+        font-size: 0.84rem;
+        color: var(--dim);
+      }
+      .reference {
+        margin: 1.1rem 0 2rem;
+        gap: 1rem;
+      }
+      .link {
+        padding: 0;
+        background: none;
+        color: #255985;
+        border: 0;
+        border-radius: 4px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        font-weight: 620;
+        font-size: 0.9rem;
+      }
+      .link:hover {
+        background: #e7eff4;
+      }
+      .reference p {
+        font-size: 0.85rem;
+      }
+      .reference .actions {
+        gap: 1.05rem;
+      }
+      dialog {
+        border: 0;
+        padding: 0;
+        color: var(--ink);
+        width: min(720px, 94vw);
+        max-height: 88vh;
+        border-radius: 16px;
+        box-shadow: 0 12px 72px #0b253a33;
+      }
+      dialog::backdrop {
+        background: #19293491;
+      }
+      dialog .between {
+        background: white;
+        padding: 1rem 1.3rem;
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+      }
+      dialog article {
+        padding: 1.35rem;
+        gap: 0.88rem;
+      }
+      dialog h3 {
+        margin-top: 0.3rem;
+      }
+      dialog .term {
+        display: grid;
+        gap: 0.2rem;
+        padding-bottom: 0.82rem;
+        border-bottom: 1px solid var(--line);
+      }
+      button svg {
+        vertical-align: middle;
+      }
+      button small {
+        color: inherit;
+      }
+      .muted {
+        color: var(--dim);
+      }
+      .pill {
+        border-radius: 6px;
+        background: #edf3f7;
+        color: #375c73;
+        padding: 0.2rem 0.5rem;
+        font-size: 0.77rem;
+        font-weight: 650;
+      }
+      @media (max-width: 980px) {
+        .lesson {
+          grid-template-columns: 1fr;
+          gap: 1.25rem;
+        }
+        .wrap {
+          max-width: 760px;
+        }
+        .intro {
+          gap: 0.75rem;
+        }
+        .top .wrap {
+          gap: 0.5rem;
+        }
+        nav button {
+          font-size: 0.81rem;
+          gap: 0.35rem;
+          padding: 0.47rem 0.25rem;
+        }
+        .top .offline {
+          display: none;
+        }
+        .mini {
+          grid-template-columns: 35% 65%;
+        }
+        .pane pre {
+          font-size: 0.85rem;
+        }
+      }
+      @media (max-width: 610px) {
+        :root {
+          font-size: 16px;
+        }
+        .wrap {
+          width: 94%;
+        }
+        .logo {
+          font-size: 1.12rem;
+          gap: 0.45rem;
+        }
+        .logo span {
+          font-size: 0.88rem;
+          padding-left: 0.5rem;
+          margin: 0;
+        }
+        .logo svg {
+          width: 30px;
+        }
+        .top button {
+          padding: 0.5rem 0.6rem;
+          font-size: 0.82rem;
+        }
+        .top .wrap {
+          min-height: 65px;
+        }
+        .lesson {
+          padding: 1.05rem;
+        }
+        .foot {
+          padding: 0.88rem 1rem;
+        }
+        .foot span {
+          display: none;
+        }
+        nav {
+          grid-template-columns: repeat(3, 1fr);
+          padding: 0.55rem 0 0.9rem;
+          gap: 0.14rem 0.4rem;
+        }
+        .rail {
+          padding: 0.72rem 0.4rem;
+        }
+        .rail button {
+          padding: 0.42rem 0.25rem;
+        }
+        .rail button em {
+          width: 1.15rem;
+        }
+        .rail small {
+          overflow-wrap: anywhere;
+        }
+        .rail label {
+          font-size: 0.59rem;
+        }
+        .mini {
+          grid-template-columns: 40% 60%;
+        }
+        .pane,
+        .pad {
+          padding: 0.78rem;
+        }
+        .pane pre {
+          font-size: 0.71rem;
+        }
+        .miniStats {
+          grid-template-columns: 1fr;
+        }
+        .miniStats > div {
+          padding: 0.45rem;
+        }
+        .miniStats b {
+          font-size: 1.08rem;
+        }
+        .files button {
+          font-size: 0.74rem;
+          padding: 0.42rem 0.2rem;
+        }
+        .test {
+          grid-template-columns: 1fr;
+        }
+        .summary {
+          gap: 0.5rem;
+        }
+        .foot button {
+          font-size: 0.85rem;
+        }
+        .top .actions {
+          gap: 0.3rem;
+        }
+        .reference .actions {
+          gap: 0.6rem 1rem;
+        }
+        .rail select {
+          font-size: 0.75rem;
+        }
+        .choice code {
+          font-size: 0.75rem;
+        }
+      }
+      input.word {
+        font: 1rem/1.5 monospace;
+        width: 100%;
+        background: white;
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 0.6rem 0.8rem;
+        border: 1px solid #98aebb;
+      }
+      input.word:focus {
+        outline: 3px solid #79a8e7;
+        outline-offset: 1px;
+      }
+      .term .minihead {
+        color: var(--orange);
+        font-size: 0.77rem;
+        font-weight: bold;
+      }
+      .linefix {
+        background: #fbe6dc;
+        color: #893213;
+        padding: 0 3px;
+        border-radius: 3px;
+      }
+      .filebutton {
+        text-align: left;
+        display: grid;
+        gap: 0.2rem;
+        font-size: 0.95rem;
+      }
+      .filebutton small {
+        font-weight: 480;
+      }
+      .lineage {
+        display: grid;
+        gap: 0.3rem;
+      }
+      .lineage > div {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.5rem 0.6rem;
+        border-left: 3px solid #77b8ab;
+        border-radius: 4px;
+        background: #f3f8f7;
+        font-size: 0.89rem;
+      }
+      .lineage b {
+        min-width: 5rem;
+      }
+      @media (max-width: 450px) {
+        .lineage > div {
+          display: grid;
+          gap: 0.1rem;
+        }
+        .top .wrap {
+          justify-content: space-around;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap between">
+        <div class="logo">
+          <svg aria-hidden="true" viewBox="0 0 36 36">
+            <rect width="36" height="36" rx="11" fill="#ff855c" />
+            <g
+              fill="none"
+              stroke="#182832"
+              stroke-width="2.8"
+              stroke-linecap="round"
+            >
+              <path
+                d="M10 8v20M10 18a10 10 0 0 1 10-10h3M10 16a9 9 0 0 0 9 9h4"
+              />
+              <circle cx="10" cy="26" r="3" fill="#ff855c" />
+              <circle cx="25" cy="8" r="3" />
+              <circle cx="25" cy="25" r="3" />
+            </g></svg
+          >qtree <span>First steps</span>
+        </div>
+        <div class="actions">
+          <span class="offline">Offline practice · 0 CC</span
+          ><button data-help="real">Real Desk steps</button>
+        </div>
+      </div>
+    </header>
+    <div class="wrap">
+      <nav aria-label="Lessons" id="nav"></nav>
+      <main id="main">
+        <noscript
+          >Open this file in Chromium with JavaScript enabled. In Qtree Desk,
+          select hello, then Source and hello.py.</noscript
+        >
+      </main>
+      <footer class="reference between">
+        <p>Practice only. No network calls, file changes or charges.</p>
+        <div class="actions">
+          <button class="link" data-help="chat">Start a real chat</button
+          ><button class="link" data-help="tools">How the parts fit</button
+          ><button class="link" id="reset">Start over</button>
+        </div>
+      </footer>
+    </div>
+    <dialog id="help" aria-labelledby="helptitle">
+      <div class="between">
+        <h2 id="helptitle"></h2>
+        <button id="close">Close</button>
+      </div>
+      <article id="helpbody"></article>
+    </dialog>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        titles = ["Open", "Project", "Thread", "Job", "Test", "Result"];
+      let step = 0,
+        screen = "Source",
+        file = "",
+        ran = false,
+        turns = 0,
+        edit = "Hello",
+        preview = false,
+        run = null,
+        version = "tested";
+      const demo = (title, tag, html) =>
+        '<div class="demo"><div class="demohead"><span>' +
+        title +
+        '</span><span class="tag neutral">' +
+        tag +
+        "</span></div>" +
+        html +
+        "</div>";
+      const intro = (title, text) =>
+        '<section class="intro"><div class="eyebrow">Lesson ' +
+        (step + 1) +
+        ' of 6</div><h1 tabindex="-1" id="heading">' +
+        title +
+        "</h1>" +
+        text +
+        "</section>";
+      const more = (title, b) =>
+        "<details><summary>" + title + "</summary>" + b + "</details>";
+      const info = (text, style = "") =>
+        '<div class="callout ' + style + '">' + text + "</div>";
+      const switcher = (field, values, sel) =>
+        '<div class="toggle">' +
+        values
+          .map(
+            ([v, t]) =>
+              "<button data-" +
+              field +
+              '="' +
+              v +
+              '" aria-pressed="' +
+              (v === sel) +
+              '">' +
+              t +
+              "</button>",
+          )
+          .join("") +
+        "</div>";
+      const button = (action, title, style = "primary") =>
+        '<button class="' +
+        style +
+        '" data-action="' +
+        action +
+        '">' +
+        title +
+        "</button>";
+      const next = (n, t) =>
+        '<button class="primary" data-page="' +
+        n +
+        '">' +
+        t +
+        " &nbsp; →</button>";
+      const help = (id, t) =>
+        '<button class="link" data-help="' + id + '">' + t + "</button>";
+      const foot = (callout, action) =>
+        '<div class="foot"><button data-page="' +
+        (step - 1) +
+        '" ' +
+        (step === 0 ? "disabled" : "") +
+        ">← &nbsp; Back</button><span>" +
+        callout +
+        "</span>" +
+        action +
+        "</div>";
+      const html = (text) =>
+        String(text)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      function openLesson() {
+        const left = intro(
+          "Open your first file.",
+          '<p class="lead">This tiny project is called <strong>hello</strong>. It prints one word. Your first task is simply to find the line that prints it.</p><ol><li>Look under <strong>Selected project</strong>. It should say <strong>hello</strong>.</li><li>Choose <strong>Source</strong> to see the files.</li><li>Click <strong>hello.py</strong>. Look for a missing letter.</li></ol>' +
+            more(
+              "Where do I open the real project?",
+              "<p>You can practice here first. On a computer where <strong>hello</strong> is registered, open a terminal and type</p><pre>qtree desk --project hello</pre><p>Press Enter. A separate Desk window opens in Source. Leave the terminal open.</p><p>" +
+                help("real", "First time on a new computer?") +
+                "</p>",
+            ),
+        );
+        const rail = ["Fleet", "Jobs", "Placement", "Source"]
+          .map(
+            (label, i) =>
+              '<button class="' +
+              (screen === label ? "selected " : "") +
+              (label === "Source" && !file ? "cue" : "") +
+              '" data-screen="' +
+              label +
+              '"><em>' +
+              ["⊞", "☷", "⇄", "‹›"][i] +
+              "</em>" +
+              label +
+              "</button>",
+          )
+          .join("");
+        const descriptions = {
+          Fleet:
+            "Fleet lists available computers. You only need Source for this lesson.",
+          Jobs: "Jobs lists the work you submitted. A brand new project can have no jobs yet.",
+          Placement:
+            "Placement lets you choose where eligible files and sessions live. We can skip this for now.",
+        };
+        let pane =
+          "<h2>" +
+          screen +
+          '</h2><p class="small">' +
+          descriptions[screen] +
+          '</p><button data-screen="Source">Open Source</button>';
+        if (screen === "Source") {
+          pane =
+            '<h2>Registered sources</h2><div class="files"><button class="focus" data-file="hello.py">hello.py</button><button data-file="check_hello.py">check_hello.py</button></div><p class="small">Choose a file to read it.</p>';
+          if (file)
+            pane =
+              '<h2 class="mono">' +
+              file +
+              "</h2>" +
+              (file === "hello.py"
+                ? '<pre>print("<b>Helo</b>")</pre><p class="small">Python displays the text inside the quotes. Here the word has one lowercase L.</p>'
+                : '<p class="small">This file checks the spelling. It expects <strong>Hello</strong> with two lowercase Ls.</p><button data-file="hello.py">Read hello.py</button>') +
+              '<button class="link" data-screen="Source">Back to files</button>';
+        }
+        const right = demo(
+          "Qtree Desk",
+          "Practice window",
+          '<div class="mini"><div class="rail">' +
+            rail +
+            '<label for="choose">Selected project</label><select id="choose"><option>hello</option></select></div><div class="pane" aria-live="polite">' +
+            pane +
+            '</div></div><div class="caption">' +
+            (file === "hello.py"
+              ? "You found it. Reading the file leaves it unchanged."
+              : "Try the buttons here. This copy only demonstrates the controls.") +
+            "</div>",
+        );
+        return [
+          left,
+          right,
+          foot("Opening a file costs nothing.", next(1, "What is a project?")),
+        ];
+      }
+      function projectLesson() {
+        const left = intro(
+          "Two files, one project.",
+          '<p class="lead">A <strong>project</strong> is a set of files you work on together. In qtree it also has a name, a home and rules for checking changes.</p><p><code>hello.py</code> is the program. The word <strong>print</strong> tells Python to show a line of text on the screen.</p><p><code>check_hello.py</code> is the test. It describes the answer we want.</p>' +
+            more(
+              "Where are these files kept?",
+              "<p>The computer responsible for the project is its <strong>home</strong>. It keeps the original files and the job history. Desk shows its name under Selected project. In the single-computer lesson this is your own computer.</p>",
+            ),
+        );
+        const right = demo(
+          "hello",
+          "Project",
+          '<div class="pad stack"><div class="paper stack"><div class="between"><strong>hello.py</strong><span class="pill">Program</span></div><pre>print("Helo")</pre>' +
+            (ran
+              ? '<div class="sign"><span>WHAT IT PRINTS</span><div class="big">Helo</div></div>'
+              : button("run", "Show the output", "dark")) +
+            '</div><div class="paper stack tight"><div class="between"><strong>check_hello.py</strong><span class="pill">Test</span></div><p>We expect the word <strong>Hello</strong>.</p></div>' +
+            (ran
+              ? info(
+                  "The program runs, but the spelling is wrong. That’s our bug.",
+                  "warn",
+                )
+              : "") +
+            "</div>",
+        );
+        return [
+          left,
+          right,
+          foot(
+            "One missing letter is the whole exercise.",
+            next(2, "What is a thread?"),
+          ),
+        ];
+      }
+      function threadLesson() {
+        const left = intro(
+          "A thread is a chat.",
+          '<p class="lead">You can ask a question, get a reply and ask a follow-up. Those messages together form a <strong>thread</strong>.</p><p>One question and its answer make a <strong>turn</strong>. Two turns can belong to the same thread.</p>' +
+            info(
+              "Here the assistant only suggests a change. You can also skip the conversation and supply the edit yourself.",
+            ) +
+            "<p>" +
+            help("chat", "Where do I start a real thread?") +
+            "</p>",
+        );
+        let chat =
+          '<div class="bubble mine"><b>You · Turn 1</b>My program says Helo. What is wrong?</div>';
+        if (turns)
+          chat +=
+            '<div class="bubble"><b>Assistant</b>The word is missing an L. Change Helo to Hello.</div>';
+        if (turns === 2)
+          chat +=
+            '<div class="bubble mine"><b>You · Turn 2</b>Did you change the file?</div><div class="bubble"><b>Assistant</b>I only explained the fix. The file still says Helo.</div>';
+        const right = demo(
+          "A conversation about hello",
+          "Scripted example",
+          '<div class="pad stack"><div class="talk" aria-live="polite">' +
+            chat +
+            "</div>" +
+            (turns < 2
+              ? button(
+                  "talk",
+                  turns ? "Ask a follow-up" : "Show the reply",
+                  "dark",
+                )
+              : '<button class="link" data-action="again">Read it again</button>') +
+            '<div class="tags"><span class="tag neutral">1 example thread</span><span class="tag neutral">' +
+            turns +
+            " completed " +
+            (turns === 1 ? "turn" : "turns") +
+            '</span><span class="tag neutral">0 jobs</span></div><p class="small">This example uses written replies. No model is connected.</p></div>',
+        );
+        return [
+          left,
+          right,
+          foot(
+            "Talking and submitting work are separate actions.",
+            next(3, "Create a job"),
+          ),
+        ];
+      }
+      function jobLesson() {
+        const left = intro(
+          "A job asks for work.",
+          '<p class="lead">You know the fix. Now give qtree a specific piece of work. This is a <strong>job</strong>.</p><p>In Desk, choose <strong>New job → Fix a bug</strong>. The exact edit tells qtree which text to replace in a separate copy.</p><ol><li>Replace <code>Helo</code> with <code>Hello</code>.</li><li>Preview the job. Check the file and the price.</li><li>Approve when you are ready.</li></ol>' +
+            info(
+              "You supply the edit. Software applies it and runs the test. This job needs zero AI calls.",
+            ),
+        );
+        let body = preview
+          ? '<div class="stack"><div class="paper stack"><h2>Fix the spelling</h2><p class="small">hello.py · 1 exact edit · 0 CC</p><pre>− print("Helo")\n+ print("<b>' +
+            html(edit) +
+            '</b>")</pre><p class="small">The original file will stay unchanged.</p></div><div class="actions">' +
+            button("change", "Change edit", "") +
+            button("approve", "Approve practice run") +
+            "</div></div>"
+          : '<div class="paper stack"><span class="eyebrow">Fix a bug</span><div><strong>Question or purpose</strong><p>Fix the spelling</p></div><div class="stack tight"><strong>hello.py</strong><label class="small">Exact original</label><code>Helo</code><label for="edit"><strong>Replacement</strong></label><input id="edit" class="word" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="' +
+            html(edit) +
+            '" aria-describedby="editHelp"><small id="editHelp">Enter just the word, without quotes.</small></div><div class="between"><button class="link" data-action="typo">Try a wrong answer</button>' +
+            button("preview", "Preview job") +
+            "</div></div>";
+        let right = demo(
+          preview ? "Review job" : "New job",
+          "Practice only",
+          '<div class="pad">' + body + "</div>",
+        );
+        return [
+          left,
+          right,
+          foot(
+            "Only the practice box changes here.",
+            help("real", "Find these fields in Desk"),
+          ),
+        ];
+      }
+      function testLesson() {
+        const left = intro(
+          "The test checks the answer.",
+          '<p class="lead">A <strong>test</strong> is a rule the computer can check. Ours asks one question. Does the program print exactly <strong>Hello</strong>?</p><p>qtree first runs the test on the original to confirm the bug. It then tests the proposed change.</p>' +
+            more(
+              "Why does Desk sometimes show two checks?",
+              "<p>This project has one spelling test. On success, Desk reports the test for the changed file and a second run of it on the finished project. That is why you see <strong>2 of 2 passed</strong>.</p>",
+            ),
+        );
+        if (run === null)
+          return [
+            left,
+            demo(
+              "Spelling test",
+              "Waiting",
+              '<div class="pad stack"><p>First, preview an edit and approve the practice run.</p>' +
+                next(3, "Create a practice job") +
+                "</div>",
+            ),
+            foot("No practice run yet.", next(3, "Go to the job")),
+          ];
+        const good = run === "Hello";
+        const check = (label, text) =>
+          '<div class="paper test"><div class="wide between"><strong>' +
+          label +
+          '</strong><span class="tag ' +
+          (text === "Hello" ? "ok" : "warn") +
+          '">' +
+          (text === "Hello" ? "Passed" : "Failed") +
+          '</span></div><div>Expected<b class="mono">Hello</b></div><div>Printed<b class="mono">' +
+          html(text) +
+          "</b></div></div>";
+        const right = demo(
+          "Practice job",
+          "0 CC",
+          '<div class="pad stack">' +
+            check("Original program", "Helo") +
+            check("Your edit", run) +
+            info(
+              good
+                ? "The edited copy printed exactly what the test expected."
+                : "The words differ. Try Hello with a capital H and two lowercase Ls.",
+              good ? "ok" : "warn",
+            ) +
+            "<div>" +
+            button(
+              "change",
+              good ? "Try a different edit" : "Correct the edit",
+              "link",
+            ) +
+            "</div></div>",
+        );
+        return [
+          left,
+          right,
+          foot(
+            "The rule stays the same for both versions.",
+            next(5, "See the result"),
+          ),
+        ];
+      }
+      function resultLesson() {
+        const good = run === "Hello";
+        const left = intro(
+          "A result is the record.",
+          '<p class="lead">The <strong>result</strong> tells you what happened. In Desk, open <strong>Jobs</strong> and click the job title. Each run has its own ID, so you can find it again.</p><div class="lineage"><div><b>Project</b> hello holds the files.</div><div><b>Thread</b> A chat can suggest the edit.</div><div><b>Job</b> Fix the spelling in hello.py.</div><div><b>Test</b> Expect the word Hello.</div><div><b>Result</b> See what passed and what changed.</div></div>' +
+            more(
+              "Will my conversation follow the job?",
+              "<p>A thread has its own messages. A job keeps its own instructions, tests and run ID. A job can use no threads or several. Opening a result in another chat does not import the first chat.</p>",
+            ),
+        );
+        let body =
+          run === null
+            ? "<p>There is no practice result yet.</p>" +
+              next(3, "Create a practice job")
+            : good
+              ? '<div class="tags"><span class="tag ok">Completed</span><span class="tag ok">Verified</span><span class="tag neutral">0 CC</span></div><h2>Fix the spelling</h2><p>Git keeps the corrected version on a <strong>branch</strong>. A branch lets you inspect the fix while keeping the original available.</p>' +
+                switcher(
+                  "version",
+                  [
+                    ["base", "Original"],
+                    ["tested", "Tested branch"],
+                  ],
+                  version,
+                ) +
+                '<pre aria-live="polite">print("<b>' +
+                (version === "base" ? "Helo" : "Hello") +
+                '</b>")</pre><p class="small">In real Desk, select <strong>View source → hello.py</strong> on the verified job to see the fix. The sidebar’s <strong>Source</strong> still opens the original. Nothing was installed.</p>'
+              : info(
+                  "The spelling test failed. There is no verified branch to deliver.",
+                  "warn",
+                ) + button("change", "Try again");
+        const right = demo(
+          "Job details",
+          "Practice result",
+          '<div class="pad stack">' + body + "</div>",
+        );
+        return [
+          left,
+          right,
+          foot(
+            "Ready to try the same edit in Desk?",
+            '<button class="primary" data-help="real">Real Desk steps →</button>',
+          ),
+        ];
+      }
+      function render(focus = false) {
+        $("nav").innerHTML = titles
+          .map(
+            (label, n) =>
+              '<button class="' +
+              (n < step ? "past" : "") +
+              '" data-page="' +
+              n +
+              '" ' +
+              (n === step ? 'aria-current="step"' : "") +
+              "><i>" +
+              (n + 1) +
+              "</i>" +
+              label +
+              "</button>",
+          )
+          .join("");
+        const [a, b, actions] = [
+          openLesson,
+          projectLesson,
+          threadLesson,
+          jobLesson,
+          testLesson,
+          resultLesson,
+        ][step]();
+        $("main").innerHTML =
+          '<div class="lesson">' +
+          a +
+          '<section aria-label="Try it">' +
+          b +
+          "</section></div>" +
+          actions;
+        if (focus) {
+          $("heading").focus({ preventScroll: true });
+          window.scrollTo(0, 0);
+        }
+      }
+      const helpPages = {
+        real: [
+          "Try it in the real Desk",
+          "<h3>1. Open hello</h3><p><strong>Already set up?</strong> Open a terminal, type the line below and press Enter. Leave the terminal open. You can also choose <strong>hello</strong> under Selected project in a fresh Desk window, then click <strong>Source</strong>.</p><pre>qtree desk --project hello</pre>" +
+            more(
+              "First time on a different computer?",
+              "<p>For Linux with Python 3.11 or later, Git, working bubblewrap and Chromium. From a terminal in a folder where you want the qtree source code, run these commands one at a time.</p><pre>git clone https://github.com/CC-David-CC/qtree.git\ncd qtree\npython3 examples/hello/start.py</pre><p>Keep this terminal open. For this single-computer version, use the last command from the qtree folder each time you return. It has its own job history. The GitHub guide is in <code>examples/hello</code>.</p>",
+            ) +
+            '<p>Choose <strong>hello.py</strong>. The original says <code>print("Helo")</code>.</p><h3>2. Submit a job</h3><p>Choose <strong>New job → Fix a bug</strong>. Enter these three values exactly. No quotes needed.</p><dl class="summary paper"><dt>Question or purpose</dt><dd>Fix the spelling</dd><dt>Exact original</dt><dd><code>Helo</code></dd><dt>Replacement</dt><dd><code>Hello</code></dd></dl><p>Click <strong>Preview job</strong>. Expect one edit to <strong>hello.py</strong>, no model calls and a 0 CC limit. If it matches, select <strong>Approve and run</strong>. This creates a real job.</p><h3>3. See your result</h3><p>Wait a few seconds. Use <strong>Refresh</strong> if needed. Look for <strong>completed</strong>, <strong>verified</strong> and <strong>2 of 2 passed</strong>. Open <strong>View source → hello.py</strong>. The new version says <code>print("Hello")</code>.</p><p>To return later, click <strong>Jobs → Fix the spelling</strong>. A run ID identifies the exact attempt you opened.</p>',
+        ],
+        chat: [
+          "How to start a thread",
+          "<p>A thread is one conversation in Codex or Qcodex. <strong>New job</strong> opens a work request. It does not open a chat box.</p><h3>Optional exercise on a configured Surface</h3><ol><li>Open a terminal from your applications menu. On many Linux desktops, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> also works.</li><li>In a folder you trust, type <code>qcodex</code> for local Qwen or <code>codex</code> for OpenAI. Press Enter. Follow the sign-in prompts if needed.</li><li>Try the message below, then ask a follow-up in the same chat.</li></ol><pre>My program prints Helo. I want Hello.\nWhich letter is missing? Only explain.</pre><p>A real message may use WebOS credits or your OpenAI plan. The spelling exercise needs neither.</p>" +
+            more(
+              "How do I connect a chat to a project?",
+              "<p>On a Qcodex client linked to the real project, enter <code>/project hello</code>. Then enter <code>/team</code> to see the project controls. These are chat commands. They select where project requests go. The local folder stays the same, and remote files are not automatically loaded.</p><p>The standalone practice project uses a private job history. A separate Qcodex session will not see it by default.</p>",
+            ),
+        ],
+        tools: [
+          "How the pieces fit",
+          "<p>Here are the parts you used in the spelling exercise.</p>" +
+            [
+              ["Python", "Runs the program and checks the printed word."],
+              [
+                "Git",
+                "Keeps versions of files. A commit records a version. A worktree is a folder where a version can be edited.",
+              ],
+              [
+                "qtree",
+                "Organizes the job, applies the edit to a separate copy, runs the checks and records a result.",
+              ],
+              [
+                "Qtree Desk",
+                "Shows you files and jobs in a browser. The project home runs the work.",
+              ],
+            ]
+              .map(
+                ([a, b]) =>
+                  '<div class="term"><strong>' +
+                  a +
+                  "</strong><p>" +
+                  b +
+                  "</p></div>",
+              )
+              .join("") +
+            "<h3>Optional parts for later</h3>" +
+            more(
+              "Threads, turns and app servers",
+              "<p>A <strong>thread</strong> holds a conversation. A <strong>turn</strong> is one request and the work that answers it. The <strong>app server</strong> is a program that manages conversations and tools. One server can handle several threads.</p><p>You can have five chats about the same project and zero submitted jobs. This spelling job can run even if you have zero chats.</p>",
+            ) +
+            more(
+              "Local Qwen and OpenAI",
+              "<p>Qcodex connects to local Qwen through WebOS. Codex can use a model hosted by OpenAI. Neither model needs to be running on the computer that holds your files.</p><p>WebOS handles access, routing and CC charges. PCC helps compatible local workers reuse earlier computation. The chat transcript, the saved calculation and the Git files are separate.</p>",
+            ),
+        ],
+      };
+      document.addEventListener("input", (e) => {
+        if (e.target.id === "edit") edit = e.target.value;
+      });
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const d = btn.dataset;
+        if (btn.id === "close") {
+          $("help").close();
+          return;
+        }
+        if (d.help) {
+          const [name, body] = helpPages[d.help];
+          $("helptitle").textContent = name;
+          $("helpbody").innerHTML = body;
+          $("help").showModal();
+          $("help").scrollTop = 0;
+          return;
+        }
+        if (btn.id === "reset") {
+          step = 0;
+          screen = "Source";
+          file = "";
+          ran = false;
+          turns = 0;
+          edit = "Hello";
+          preview = false;
+          run = null;
+          version = "tested";
+          render(true);
+          return;
+        }
+        if (d.page !== undefined) {
+          step = Number(d.page);
+          render(true);
+          return;
+        }
+        if (d.screen) {
+          screen = d.screen;
+          file = "";
+        }
+        if (d.file) file = d.file;
+        if (d.version) version = d.version;
+        switch (d.action) {
+          case "run":
+            ran = true;
+            break;
+          case "talk":
+            turns = Math.min(2, turns + 1);
+            break;
+          case "again":
+            turns = 0;
+            break;
+          case "typo":
+            edit = "Hallo";
+            break;
+          case "preview":
+            if (!/^[a-zA-Z]{1,20}$/.test(edit) || edit === "Helo") {
+              const el = $("edit");
+              el.setCustomValidity(
+                "Choose a different word, using only letters. Try Hello.",
+              );
+              el.reportValidity();
+              el.oninput = () => el.setCustomValidity("");
+              return;
+            }
+            preview = true;
+            break;
+          case "change":
+            preview = false;
+            step = 3;
+            render(true);
+            $("edit").focus();
+            $("edit").select();
+            return;
+          case "approve":
+            if (!preview) return;
+            run = edit;
+            version = "tested";
+            step = 4;
+            render(true);
+            return;
+        }
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>

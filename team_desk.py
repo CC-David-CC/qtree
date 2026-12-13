@@ -10,12 +10,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import team
 import team_store as db
 from qtree_code import desk, managed
 from qtree_harness.registry import strict_json
 
 
-def server(*, agent=False):
+def server(*, agent=False, project=None):
     token = secrets.token_urlsafe(32)
     folder = Path(__file__).parent / "qtree_code"
     assets = {
@@ -73,6 +74,10 @@ def server(*, agent=False):
                     raise ValueError("Request size out of bounds")
                 data = strict_json(self.rfile.read(n).decode())
                 result = asyncio.run(desk.request(data, agent=agent))
+                if data["op"] == "init" and project is not None:
+                    if project not in result["projects"]:
+                        raise ValueError("The requested project is no longer linked")
+                    result["initialProject"] = project
             except (ValueError, RuntimeError) as exc:
                 return self.reply(400, dict(error=str(exc)[:300]))
             except Exception:  # noqa: BLE001 - redact unexpected errors at the HTTP boundary
@@ -87,10 +92,13 @@ def server(*, agent=False):
     return http, "http://" + host + "/#" + token
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--agent", action="store_true", help="Preview and inspect only")
     p.add_argument("--no-open", action="store_true")
+    p.add_argument(
+        "--project", metavar="NAME", help="Open Source for a registered project"
+    )
     p.add_argument("--hours", type=int, choices=range(1, 25), default=8)
     p.add_argument(
         "--enroll",
@@ -104,7 +112,12 @@ def main():
         choices=tuple(managed.POLICIES),
         help="Set this host's default and maximum Desk thread access, then exit",
     )
-    a = p.parse_args()
+    a = p.parse_args(argv)
+    if a.project is not None:
+        if a.default_access or a.enroll or a.repo or a.profile:
+            p.error("Use --project when opening Desk")
+        if a.project not in team.projects():
+            p.error("Unknown project. Run qtree projects to see linked projects.")
     if a.default_access:
         if a.agent or a.enroll or a.profile or a.repo or a.no_open:
             p.error("Use --default-access by itself in a local operator shell")
@@ -122,7 +135,7 @@ def main():
             )
         )
         return
-    http, url = server(agent=a.agent)
+    http, url = server(agent=a.agent, project=a.project)
     if a.no_open:
         print(url, flush=True)
     else:

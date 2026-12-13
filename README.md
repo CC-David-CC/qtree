@@ -1,5 +1,9 @@
 # qtree
 
+**[Start here · your first project](examples/hello/README.md)**
+
+Fix one missing letter. Follow a browser lesson or try a real job on one Linux computer. No AI account or fleet required.
+
 **Ask another machine a question about work your GPU already did.** Compare
 the answer with another branch, pick up where you left off, or give a
 different Surface its own task directory.
