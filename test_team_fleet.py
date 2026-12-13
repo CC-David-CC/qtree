@@ -184,7 +184,7 @@ class Interface(unittest.IsolatedAsyncioTestCase):
                 await team.ui(
                     {
                         "thread": "session",
-                        "action": {"op": "fanout", "args": "--edit --on host fix this"},
+                        "action": {"op": "fanout", "args": "--lab --edit --on host fix this"},
                     }
                 )
             self.assertEqual(preview.await_args.kwargs["mode"], "edit")

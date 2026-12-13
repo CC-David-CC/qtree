@@ -407,11 +407,16 @@ class Automatic(unittest.TestCase):
         with patch.object(service, "preview", return_value=preview) as request:
             view = asyncio.run(
                 ui.menu_for(
-                    dict(op="fanout", args="--build --auto --serial Build value"), "lib"
+                    dict(
+                        op="fanout",
+                        lab=True,
+                        args="--build --auto --serial Build value",
+                    ),
+                    "lib",
                 )
             )
         request.assert_awaited_once_with(
-            "lib", "build", "Build value", auto=True, serial=True
+            "lib", "build", "Build value", mode="lab", auto=True, serial=True
         )
         self.assertEqual(view["options"][0]["action"]["proof"], row["proof"])
         self.assertIn("writable value.py", view["body"])

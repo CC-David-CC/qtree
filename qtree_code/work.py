@@ -50,6 +50,7 @@ def register(project, config):
         config,
         ["read", "checks"],
         [
+            "install",
             "fix",
             "diagnose",
             "assembly",
@@ -88,6 +89,10 @@ def register(project, config):
     paths = config["read"]
     if not paths:
         raise ValueError("Approve project paths")
+    if "install" in config:
+        from . import release
+
+        release.validate(config)
     if "automatic" in config or "auto_for" in config:
         from . import planning
 

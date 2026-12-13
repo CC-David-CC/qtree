@@ -5,7 +5,15 @@ schedules the workers and tests the changes. Each writer has a specific
 question or one proposed edit. The home decides what passes. Closing
 Qcodex after approval leaves the coordinator running.
 
-## Try the four jobs
+## Start with supervised jobs
+
+Open `qtree desk` in Chromium or select a project in Qcodex and open
+`/team`. [Supervised jobs and Desk](DESK.md) explains source selection,
+exact lead edits, verified branches, placement and the separate activation
+step. The earlier experiments below require an explicit `--lab` for
+model-written answers, proposed patches or automatic planning.
+
+## Try the four lab jobs
 
 In Qcodex, select a registered project with `/project number-lab` and open
 `/team`. A preview shows the revision, files, worker groups, CC ceilings,
@@ -14,13 +22,13 @@ looks familiar. A profile names the work this project can accept.
 
 | Job | Example | What to look for |
 |---|---|---|
-| Fix bug | `/fanout --fix Correct the three Number Lab failures` | Reproduced failures, isolated proposals, a tested branch and unchanged original checkout |
-| Build feature | `/fanout --build Add a configurable starting number` | A pause to confirm examples, then implementation, documentation and checks |
-| Research | `/fanout --research Explain duplicate detection` | Independent findings, exact source lines, interpretations and gaps |
-| Review changes | `/fanout --review Check compatibility and tests` | Pinned diff, affected callers, ranked observations, actual test outcomes and unresolved risks |
+| Fix bug | `/fanout --lab --fix Correct the three Number Lab failures` | Reproduced failures, isolated proposals, a tested branch and unchanged original checkout |
+| Build feature | `/fanout --lab --build Add a configurable starting number` | A pause to confirm examples, then implementation, documentation and checks |
+| Research | `/fanout --lab --research Explain duplicate detection` | Independent findings, exact source lines, interpretations and gaps |
+| Review changes | `/fanout --lab --review Check compatibility and tests` | Pinned diff, affected callers, ranked observations, actual test outcomes and unresolved risks |
 
 Number Lab starts broken. **Fix it first.** Open **Workflow history**,
-select the successful fix and choose **Build feature from branch**. That
+select the successful fix and choose **Build feature from branch (lab)**. That
 fills in the right `--from` argument. A build requires a passing baseline.
 The original guide is protected by an exact-text test, so the feature adds
 `USAGE.md`. Review the resulting branch from its result menu. Use
@@ -28,7 +36,7 @@ The original guide is protected by an exact-text test, so the feature adds
 a run uses the configured comparison commit or the first parent of HEAD.
 Select a branch for a repository with just one commit.
 
-Use `/fanout --research --serial QUESTION` for one writer at a time. To pin
+Use `/fanout --lab --research --serial QUESTION` for one writer at a time. To pin
 one particular worker, use the CLI below. The optional argument order is
 `--from RUN`, `--serial`, then `--external`. External research uses only
 operator-registered text snapshots under `external/`. No worker can supply
@@ -66,16 +74,16 @@ from the preview. Each preview is inert until explicitly approved.
 ```sh
 qtree code --project number-lab map
 qtree code --project number-lab map callers --params '{"term":"make"}'
-qtree code --project number-lab fix 'Repair the failing requirements'
+qtree code --project number-lab fix --lab 'Repair the failing requirements'
 qtree code --project number-lab approve RUN PROOF
 qtree code --project number-lab status RUN
 qtree code --project number-lab view --run RUN
-qtree code --project number-lab build 'Add a configurable start' --base-run FIX_RUN
+qtree code --project number-lab build --lab 'Add a configurable start' --base-run FIX_RUN
 qtree code --project number-lab approve BUILD_RUN PROOF
 qtree code --project number-lab status BUILD_RUN
 qtree code --project number-lab confirm BUILD_RUN CONFIRMATION examplesApproval yes
-qtree code --project number-lab review 'Check the changed behavior' --base-run BUILD_RUN
-qtree code --project number-lab research 'Explain duplicate detection' --base-run FIX_RUN --serial --workers qwen4-llm-60-gpu --max-cc 20000
+qtree code --project number-lab review --lab 'Check the changed behavior' --base-run BUILD_RUN
+qtree code --project number-lab research --lab 'Explain duplicate detection' --base-run FIX_RUN --serial --workers qwen4-llm-60-gpu --max-cc 20000
 qtree code --project number-lab audit RUN --live
 qtree code --project number-lab replay RUN
 ```
@@ -229,7 +237,7 @@ Review the actual prompt and rate, then repeat that same command with
 `--approve RUN PROOF` using the parent preview. Omitting both the source
 list and base run prepares generic instructions only. Select the matching
 CPU explicitly in a subsequent preview, for example
-`qtree code --project number-lab research 'Explain duplicates' --base-run FIX_RUN --workers qwen4-llm-60-cpu`.
+`qtree code --project number-lab research --lab 'Explain duplicates' --base-run FIX_RUN --workers qwen4-llm-60-cpu`.
 A source checkpoint is bound to project, revision, profile and file scope.
 Readers receive a short suffix, at most 780 bytes, and up to 128 output
 tokens. The software checks the parent quote again before use. Missing
@@ -256,7 +264,7 @@ Select the enrolled practice project in Qcodex and submit the complaint.
 
 ```text
 /project health-lab
-/fanout --fix When I run the fleet health check, subsequent terminal input sometimes disappears. Investigate and fix it without changing existing behavior.
+/fanout --lab --fix When I run the fleet health check, subsequent terminal input sometimes disappears. Investigate and fix it without changing existing behavior.
 ```
 
 Review the source list, write scope, checks, eligible workers and CC limit.
@@ -325,20 +333,20 @@ defines the approved read and edit paths.
 
 ## Let qtree plan a feature
 
-On a project with an automatic profile, select **Plan and build** under
-`/team` or use `/fanout --build --auto`. Give the behavior you want.
+On a project with an automatic profile, select **Lab · Plan and build** under
+`/team` or use `/fanout --lab --build --auto`. Give the behavior you want.
 The project owner has already registered the scope and independent
 checks. The planner chooses files, groups the outcomes into assignments
 and proposes ordering. qtree validates those choices and runs the tests.
 
 ```text
 /project number-auto-lab
-/fanout --build --auto Add an option to generate numbers in reverse order in the library, CLI and guide. Preserve existing behavior.
+/fanout --lab --build --auto Add an option to generate numbers in reverse order in the library, CLI and guide. Preserve existing behavior.
 ```
 
 ```text
 /project qtree-auto-lab
-/fanout --build --auto Show the complete number of passing tests in Qcodex results, including individual assignment checks. Exclude all negative numbers and booleans in every category, including old suites. Adding a passed check with a count of -3 must leave every displayed count unchanged.
+/fanout --lab --build --auto Show the complete number of passing tests in Qcodex results, including individual assignment checks. Exclude all negative numbers and booleans in every category, including old suites. Adding a passed check with a count of -3 must leave every displayed count unchanged.
 ```
 
 Review the preview. It pins the request, member projects, commits,
@@ -368,7 +376,7 @@ For one worker at a time, put `--serial` immediately after `--auto`.
 To keep every call on one group, also name just that group in the CLI.
 
 ```bash
-qtree code --project number-auto-lab build --auto \
+qtree code --project number-auto-lab build --lab --auto \
   'Add an option to generate numbers in reverse order in the library, CLI and guide. Preserve existing behavior.' \
   --serial --workers qwen4-llm-60-gpu --max-cc 150000
 qtree code --project number-auto-lab approve RUN_ID PROOF
@@ -469,12 +477,12 @@ user service. Keep a version 2 copy available for replay.
 ## Build an assigned feature across files or repositories
 
 Select a project with a registered `assembly` profile. One approved
-`/fanout --build` starts the complete graph. The project home can keep
+`/fanout --lab --build` starts the complete graph. The project home can keep
 working after the Surface disconnects. The two lab projects are opt-in.
 
 ```text
 /project number-build-lab
-/fanout --build Add configurable increments to the Number Lab generator and expose them through a documented command line.
+/fanout --lab --build Add configurable increments to the Number Lab generator and expose them through a documented command line.
 ```
 
 Read the preview before approving. It lists the pinned revisions,
@@ -491,12 +499,12 @@ The map for a failed run stays on the approved base. A scripted control is
 labelled in history and in the result. Source, raw replies, diffs and run
 IDs stay in private storage.
 
-For a single writer at a time use `/fanout --build --serial DESCRIPTION`.
+For a single writer at a time use `/fanout --lab --build --serial DESCRIPTION`.
 This limits concurrency. A serial run can still use several eligible GPUs
 in turn. To pin a single group, use the CLI on a linked machine.
 
 ```bash
-qtree code --project number-build-lab build \
+qtree code --project number-build-lab build --lab \
   'Add signed increments, a CLI and usage examples' \
   --serial --workers qwen4-llm-60-gpu
 qtree code --project number-build-lab approve RUN_ID PROOF

@@ -10,18 +10,28 @@ question without reading the entire book again. Copying the save to a
 second machine takes time and credits. If you only have one question,
 the original GPU may still finish sooner.
 
+## Open the local fleet controller
+
+Run `qtree desk` for a private Chromium window. Inspect app servers,
+RAM, disks, source lines and jobs. Drag a supervised job to a compatible
+host to copy or move its tested files, open a fresh dedicated session,
+or do both. Run `qtree desk --agent --no-open` for a separate session
+that can inspect and prepare work. See [Qtree Desk](DESK.md) for setup,
+permissions, placement and cleanup.
+
 ## Work on a project from Qcodex
 
-Use `/project number-lab`, then `/team`. Choose **Explore code**, **Fix bug**,
-**Build feature**, **Research** or **Review changes**. The project home runs
-checks and keeps the results while the Surface sleeps. Choose **Workflow
-history** to inspect a tested branch, open its local graph or start another
-job from that commit.
+Use `/project number-lab`, then `/team`. By default, a local model can
+select supplied source lines. A human or trusted lead supplies exact
+edits in Desk or via `qtree code --project NAME submit edits.json`.
+Select **Review exact edits** to see the scope before approval. The home
+runs isolated checks while the Surface sleeps. **Workflow history** opens
+the result, tested branch or separate install preview.
 
 [Project workflows and code maps](CODE_WORKFLOWS.md) · [Pilot results](CODE_RESULTS.md) · [Complaint-to-branch trial and eight-level scorecard](REPAIR_RESULTS.md)
 
-On enabled projects, choose **Plan and build** or use
-`/fanout --build --auto`. Describe the change and approve the scope
+On enabled projects, choose **Lab · Plan and build** or use
+`/fanout --lab --build --auto`. Describe the change and approve the scope
 and cost once. The controller selects assignments, pauses for unresolved
 choices and returns tested local branches. See the
 [planning guide](CODE_WORKFLOWS.md#let-qtree-plan-a-feature) and
@@ -53,10 +63,10 @@ on one GPU, or approve multiple workers for the same definition.
 
 [Project teams and approvals](TEAMS.md) covers the Python controller,
 native Qcodex commands and optional OpenAI collaboration. After installing,
-run `qtree service install`. Use `/fanout QUESTION` after a GPU turn
+run `qtree service install`. Use `/fanout --lab QUESTION` in a selected project after a GPU turn
 and open `/team` → **Team runs** to read the result.
 
-Use [pull writers and project moves](WRITERS.md) to enable `/fanout --edit`,
+Use [pull writers and project moves](WRITERS.md) to enable `/fanout --lab --edit`,
 verify a combined commit and move a project to another home.
 
 ## Try it

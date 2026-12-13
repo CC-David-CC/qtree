@@ -73,6 +73,8 @@ def brief(j, rid):
         "result",
     )
     out = {k: r[k] for k in fields}
+    if r["state"] == "paused" and r["requested"] == "pause" and not r["reason"]:
+        out["reason"] = "pause"
     out.update(
         name=r["spec"]["name"],
         version=r["spec"]["version"],
@@ -179,6 +181,10 @@ def dispatch(
         and action not in ("list", "inspect", "status")
     ):
         raise ValueError("This project is frozen")
+    if action == "code-info":
+        from qtree_code.desk import project_info
+
+        return project_info(project)
     if action == "code-map":
         from qtree_code.service import map_query
 
@@ -384,12 +390,22 @@ async def service(once=False):
                 break
 
     active = {}
+    upkeep = 0
     try:
         while True:
             for rid, task in list(active.items()):
                 if task.done():
                     task.result()
                     del active[rid]
+            if (
+                not once
+                and "desk" not in active
+                and asyncio.get_running_loop().time() >= upkeep
+            ):
+                from qtree_code import placement
+
+                active["desk"] = asyncio.create_task(placement.maintenance())
+                upkeep = asyncio.get_running_loop().time() + 10
             if "teams" not in active:
                 active["teams"] = asyncio.create_task(teams())
             for rid in pending():
@@ -590,6 +606,14 @@ async def ui(a, project):
         key=a.get("key"),
         value=a.get("value"),
     )
+    if (
+        op == "result"
+        and row["state"] == "preview"
+        and row.get("code", {}).get("supervised")
+    ):
+        from qtree_code.ui import approval
+
+        return approval(row)
     if op == "result" and "code" in row and row["state"] in ("completed", "failed"):
         from qtree_code.ui import completed
 

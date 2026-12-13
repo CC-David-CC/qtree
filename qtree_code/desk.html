@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23ff784e'/%3E%3Cpath stroke='%2318232b' stroke-width='3' fill='none' d='M10 7v21M10 18q0-8 15-8M10 16q0 8 15 8'/%3E%3C/svg%3E"
+    />
+    <title>qtree · Fleet desk</title>
+    <link rel="stylesheet" href="/desk.css" />
+    <script src="/desk.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to workspace</a>
+    <aside id="rail">
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#ff784e" />
+          <g fill="none" stroke="#182127" stroke-width="2.8">
+            <path d="M11 10v8a5 5 0 005 5h9M11 18v10M11 18a7 7 0 017-7h7" />
+            <circle cx="11" cy="9" r="3" fill="#ff784e" />
+            <circle cx="25" cy="11" r="3" fill="#ff784e" />
+            <circle cx="25" cy="23" r="3" fill="#ff784e" />
+          </g></svg
+        ><span>qtree</span><small>Desk</small>
+      </div>
+      <div class="caption">Workspace</div>
+      <nav id="nav"></nav>
+      <div class="caption">Selected project</div>
+      <label class="project"
+        ><span id="branchicon"></span
+        ><select id="project" aria-label="Selected project"></select
+      ></label>
+      <div id="home"></div>
+      <div class="grow"></div>
+      <button class="guide" id="help">Interface guide</button>
+      <div class="identity">
+        <span class="avatar" id="avatar">D</span>
+        <div>
+          <strong id="role">Local session</strong
+          ><small id="thisHost">Connecting…</small>
+        </div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header>
+        <div class="crumb">
+          <span id="smallbrand">qtree</span><span>Workspace</span
+          ><strong id="crumb">Fleet</strong>
+        </div>
+        <div class="sync">
+          <span id="stamp" aria-live="polite">Connecting…</span
+          ><button
+            id="refresh"
+            class="icon"
+            aria-label="Refresh"
+            data-tip="Refresh this view now"
+          ></button
+          ><button
+            id="poll"
+            class="icon"
+            aria-label="Pause live updates"
+            data-tip="Pause automatic refresh"
+          ></button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1">
+        <div class="heading">
+          <div>
+            <div class="eyebrow" id="eyebrow">Internal network</div>
+            <h1 id="title">Fleet overview</h1>
+            <p id="intro"></p>
+          </div>
+          <button class="primary" id="new">New job</button>
+        </div>
+        <section id="panel">
+          <div class="card empty">Connecting to qtree…</div>
+        </section>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <form id="form">
+        <div class="modalhead">
+          <h2 id="modal-title"></h2>
+          <button
+            type="button"
+            id="close"
+            class="icon"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div id="fields"></div>
+        <p id="issue" role="alert"></p>
+        <div id="actions"></div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <div id="tip" role="tooltip" hidden></div>
+  </body>
+</html>

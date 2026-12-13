@@ -4,7 +4,7 @@ from pathlib import Path
 
 from qtree_code import index, sandbox, work
 from qtree_harness.registry import strict_json
-from team_git import git
+from team_git import git, identity
 
 BASE = "c99c3dcc25692c57c8bd8bb5d76dd3b8a25340086103b089d8330195f0b1fb4b"
 COMMAND = "qtree access health"
@@ -27,8 +27,7 @@ def isolate(source, dest):
         BASE,
     )
     git(dest, "checkout", "-q", "-B", "replay", "FETCH_HEAD")
-    git(dest, "config", "user.name", "qtree qualification")
-    git(dest, "config", "user.email", "qualification@example.invalid")
+    identity(dest, fixture=True)
     if (
         git(dest, "rev-parse", "HEAD") != BASE
         or git(dest, "rev-list", "--all", "--count") != "1"

@@ -27,9 +27,12 @@ def main():
     q = sub.add_parser("view")
     q.add_argument("--run", dest="rid")
     q.add_argument("--no-open", action="store_true")
+    sub.add_parser("submit").add_argument("edits", type=Path)
+    sub.add_parser("install").add_argument("source_run")
     for name in flow.KINDS:
         q = sub.add_parser(name)
         q.add_argument("brief")
+        q.add_argument("--lab", action="store_true")
         q.add_argument("--base-run")
         q.add_argument("--compare-run")
         q.add_argument("--part")
@@ -78,8 +81,34 @@ def main():
         return asyncio.run(
             service.query(project, args["kind"], rid=args.get("rid"), **args["params"])
         )
+    if op == "submit":
+        code = strict_json(args["edits"].read_text())
+        if (
+            not isinstance(code, dict)
+            or code.get("kind") not in ("fix", "build")
+            or "mode" in code
+        ):
+            raise ValueError("Submit a fix or build with a base and exact edits")
+        return asyncio.run(
+            service.request(project, "preview", code=dict(code, mode="supervised"))
+        )
+    if op == "install":
+        return asyncio.run(
+            service.request(
+                project,
+                "preview",
+                code=dict(kind="install", source_run=args["source_run"]),
+            )
+        )
     if op in flow.KINDS:
-        return asyncio.run(service.preview(project, op, **args))
+        lab = args.pop("lab")
+        if not lab and op in ("fix", "build"):
+            raise ValueError(
+                "Use submit FILE for exact edits or --lab for model-written changes"
+            )
+        return asyncio.run(
+            service.preview(project, op, mode="lab" if lab else "supervised", **args)
+        )
     if op == "confirm":
         op = "signal"
         decision = args.pop("decision")

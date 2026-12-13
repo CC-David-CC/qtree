@@ -109,8 +109,7 @@ def checkout(task, root):
     )
     if git.git(repo, "rev-parse", "HEAD") != p["base"]:
         raise ValueError("Changed exchange base")
-    git.git(repo, "config", "user.name", "qtree on " + db.HOME)
-    git.git(repo, "config", "user.email", "qtree@localhost")
+    git.identity(repo)
     return work_policy(task, repo)
 
 

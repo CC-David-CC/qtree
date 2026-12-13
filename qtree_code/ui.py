@@ -29,14 +29,21 @@ def options():
     return [
         option("Explore code", "Tree, symbols and evidence", op="team-code-map"),
         option(
-            "Plan and build",
-            "Automatic file selection on enabled projects",
-            draft="/fanout --build --auto ",
+            "Review exact edits",
+            "Check a lead's proposed edits before running",
+            op="team-code-inbox",
+        ),
+        option(
+            "Lab · Plan and build",
+            "Explicitly allow local planning and writing",
+            draft="/fanout --lab --build --auto ",
         ),
         *[
             option(
                 label,
-                "Describe the job and review the preview",
+                "Review supplied edits"
+                if job in ("build", "fix")
+                else "Select lines from supplied evidence only",
                 draft=f"/fanout --{job} ",
             )
             for job, label in JOBS.items()
@@ -61,9 +68,62 @@ def describe(row, lines):
             "Workers " + ", ".join(v["workers"]),
         ]
     )
+    if v.get("supervised"):
+        lines.append("Supervised · qtree owns scheduling and checks")
+        if v.get("installation"):
+            spec = v["installation"]
+            lines.extend(
+                [
+                    "Separate installation · " + spec["host"],
+                    spec["destination"],
+                    "From " + spec["run"],
+                    "Commit " + spec["commit"],
+                    "Current " + str(spec["previous"] or "empty"),
+                    "Artifact " + spec["artifact"]["sha256"],
+                    canonical(spec["artifact"]["files"]),
+                ]
+            )
+            lines.extend(
+                "Passed · " + canonical(c["command"])
+                for c in spec["artifact"]["checks"]
+            )
+        elif v.get("edits"):
+            lines.append(
+                "Exact lead edits · no inference · tested local branch only · 0 CC"
+            )
+            for e in v["edits"]:
+                lines.extend(
+                    [e["path"], "- " + canonical(e["old"]), "+ " + canonical(e["new"])]
+                )
+            if v.get("bundle"):
+                lines.append(
+                    "Test bundle · separate install approval · "
+                    + canonical(v["bundle"])
+                )
+        else:
+            lines.append(
+                "Read only · one selection from supplied lines · no generated claims"
+            )
+            if row["state"] == "preview":
+                lines.extend(canonical(c) for c in v["catalog"])
+        if row["state"] == "preview":
+            lines.append("Checks " + canonical(v["checks"]))
+            for part in v["requirements"]:
+                lines.append(canonical(part))
+            lines.append(
+                "Maximum "
+                + str(row["budget"])
+                + " CC · rates "
+                + canonical(row["scope"]["costs"]["rates"])
+            )
+        result = v.get("result") or {}
+        for c in result.get("citations", []):
+            lines.append(f"{c['path']}:{c['line']}  {c['quote']}")
+        if result.get("artifact"):
+            lines.append("Artifact " + result["artifact"]["sha256"])
     if v.get("members"):
         return describe_build(row, v, lines)
-    if row["state"] == "preview":
+    if row["state"] == "preview" and not v.get("supervised"):
         lines.extend(
             [
                 "Opt-in project workflow · branch only · no merge or push",
@@ -93,7 +153,9 @@ def describe(row, lines):
             lines.append(
                 "OpenAI " + v["codex"][0] + " · separate review required before sending"
             )
-    if row["state"] == "preview" or row.get("reason") == "signal:examplesApproval":
+    if (row["state"] == "preview" and not v.get("supervised")) or row.get(
+        "reason"
+    ) == "signal:examplesApproval":
         for p in v["requirements"]:
             lines.append((p["path"] + " · " if "path" in p else "") + p["goal"])
             for x in p.get("examples", []):
@@ -355,9 +417,35 @@ async def menu_for(a, project):
     arg = a.get("args", "").strip()
     rid = a.get("run")
     selector = {"member": a["member"]} if "member" in a else {}
+    if op == "team-code-install":
+        row = await service.request(
+            project, "preview", code=dict(kind="install", source_run=rid)
+        )
+        return approval(row)
+    if op == "team-code-inbox":
+        rows = await service.request(project, "list")
+        items = [
+            option(r["code"]["brief"][:100], r["rid"], op="result", args=r["rid"])
+            for r in rows
+            if r.get("code", {}).get("supervised") and r["state"] == "preview"
+        ]
+        return menu(
+            "Review proposals",
+            project,
+            items,
+            body="A lead supplies exact edits in qtree desk or with qtree code --project "
+            + project
+            + " submit FILE.json. Review the preview before approving. No model can write in supervised mode.",
+        )
     if op == "fanout":
         fields = arg.split(maxsplit=1)
         job = fields[0][2:]
+        if not a.get("lab") and job in ("build", "fix"):
+            if len(fields) > 1 and fields[1].startswith("--auto"):
+                raise ValueError(
+                    "Automatic planning requires /fanout --lab --build --auto DESCRIPTION"
+                )
+            return await menu_for(dict(op="team-code-inbox"), project)
         if len(fields) < 2:
             raise ValueError("Add a description after --" + job)
         text = fields[1]
@@ -377,6 +465,8 @@ async def menu_for(a, project):
         if text.startswith("--external "):
             params["external"] = True
             text = text[11:]
+        if a.get("lab"):
+            params["mode"] = "lab"
         row = await service.preview(project, job, text, **params)
         return menu(
             "Review " + JOBS[job].lower(),
@@ -503,6 +593,28 @@ async def menu_for(a, project):
     raise ValueError("Unknown code action")
 
 
+def approval(row):
+    from team import menu, option
+    from team_workflows import ui_text
+
+    install = row["code"]["kind"] == "install"
+    return menu(
+        "Review installation" if install else "Review supervised job",
+        row["rid"],
+        [
+            option(
+                "Approve installation" if install else "Approve workflow",
+                "Execute exactly this preview",
+                op="team-flow-approve",
+                run=row["rid"],
+                proof=row["proof"],
+            ),
+            option("Cancel", "Discard preview", op="cancel", args=row["rid"]),
+        ],
+        body=ui_text(row),
+    )
+
+
 def completed(row):
     from team import menu, option
     from team_workflows import ui_text
@@ -523,8 +635,28 @@ def completed(row):
             for alias, m in row["code"]["members"].items()
         ]
     result = row["code"]["result"] or {}
+    if (
+        result.get("artifact")
+        and result.get("status") == "verified"
+        and row["code"].get("supervised")
+    ):
+        items.append(
+            option(
+                "Review installation",
+                "Requires separate approval",
+                op="team-code-install",
+                run=rid,
+            )
+        )
     if isinstance(result, dict) and result.get("branch"):
-        for job in ("review", "research", "build"):
+        items.append(
+            option(
+                "Build feature from branch (lab)",
+                result["branch"],
+                draft=f"/fanout --lab --build --from {rid} ",
+            )
+        )
+        for job in ("review", "research"):
             items.append(
                 option(
                     JOBS[job] + " from branch",

@@ -1,0 +1,137 @@
+"""Loopback project controller for Chromium. No account credentials in the browser."""
+
+import argparse
+import asyncio
+import hmac
+import json
+import secrets
+import subprocess
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from qtree_code import desk
+from qtree_harness.registry import strict_json
+
+
+def server(*, agent=False):
+    token = secrets.token_urlsafe(32)
+    folder = Path(__file__).parent / "qtree_code"
+    assets = {
+        "/": ("text/html", "desk.html"),
+        "/desk.js": ("text/javascript", "desk.js"),
+        "/desk.css": ("text/css", "desk.css"),
+    }
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(20)
+
+        def reply(self, code, value, mime="application/json"):
+            if mime == "application/json":
+                value = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+            self.send_response(code)
+            for k, v in {
+                "Content-Type": mime + "; charset=utf-8",
+                "Content-Length": str(len(value)),
+                "Cache-Control": "no-store",
+                "Referrer-Policy": "no-referrer",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:",
+                "Cross-Origin-Resource-Policy": "same-origin",
+            }.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(value)
+
+        def do_GET(self):
+            if self.headers.get("Host") != host or self.path not in assets:
+                return self.reply(404, {"error": "Unknown path"})
+            mime, file = assets[self.path]
+            self.reply(200, (folder / file).read_bytes(), mime)
+
+        def do_POST(self):
+            if (
+                self.path != "/api"
+                or self.headers.get("Host") != host
+                or self.headers.get("Origin") != "http://" + host
+                or self.headers.get_content_type() != "application/json"
+                or not hmac.compare_digest(
+                    self.headers.get("Authorization", "").encode(),
+                    ("Bearer " + token).encode(),
+                )
+            ):
+                return self.reply(403, {"error": "Open a new qtree desk session"})
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= n <= 65000:
+                    raise ValueError("Request size out of bounds")
+                data = strict_json(self.rfile.read(n).decode())
+                result = asyncio.run(desk.request(data, agent=agent))
+            except (ValueError, RuntimeError) as exc:
+                return self.reply(400, dict(error=str(exc)[:300]))
+            except Exception:  # noqa: BLE001 - redact unexpected errors at the HTTP boundary
+                return self.reply(
+                    503,
+                    dict(error="Unable to complete request. Refresh before retrying."),
+                )
+            self.reply(200, result)
+
+    http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    host = f"127.0.0.1:{http.server_port}"
+    return http, "http://" + host + "/#" + token
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--agent", action="store_true", help="Preview and inspect only")
+    p.add_argument("--no-open", action="store_true")
+    p.add_argument("--hours", type=int, choices=range(1, 25), default=8)
+    p.add_argument(
+        "--enroll",
+        metavar="PROJECT",
+        help="Register this host's clean checkout for job copies",
+    )
+    p.add_argument("--repo", type=Path)
+    p.add_argument("--profile", type=Path)
+    a = p.parse_args()
+    if a.enroll or a.repo or a.profile:
+        if not (a.enroll and a.repo and a.profile) or a.agent:
+            p.error("Specify --enroll PROJECT --repo PATH --profile FILE together")
+        from qtree_code import placement
+
+        print(
+            json.dumps(
+                placement.enroll(a.enroll, a.repo, strict_json(a.profile.read_text()))
+            )
+        )
+        return
+    http, url = server(agent=a.agent)
+    if a.no_open:
+        print(url, flush=True)
+    else:
+        subprocess.Popen(
+            ["chromium", "--app=" + url],
+            stdin=-3,
+            stdout=-3,
+            stderr=-3,
+            start_new_session=True,
+        )
+        print("Qtree Desk is running on this machine. Close with Ctrl+C.", flush=True)
+    http.timeout = 2
+    end = time.monotonic() + 3600 * a.hours
+    try:
+        while time.monotonic() < end:
+            http.handle_request()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        http.server_close()
+
+
+if __name__ == "__main__":
+    main()

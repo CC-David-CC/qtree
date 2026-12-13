@@ -137,7 +137,13 @@ def check_control(j, row, action, key, value, proof):
                 "Review the current request and provide its confirmation digest"
             )
     if action == "approve" and row["state"] == "preview":
-        flow.context_files(row["scope"]["context"])
+        ctx = row["scope"]["context"]
+        if ctx.get("supervised"):
+            from . import supervised
+
+            supervised.current(ctx)
+        else:
+            flow.context_files(ctx)
 
 
 async def request(project, action, **options):

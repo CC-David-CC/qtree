@@ -109,6 +109,10 @@ def writer(ctx, i):
 
 
 def compile_flow(ctx):
+    if ctx.get("supervised"):
+        from . import supervised
+
+        return supervised.compile_flow(ctx)
     if ctx.get("auto"):
         from .automatic import compile_flow as compile_auto
 
@@ -452,6 +456,10 @@ def context_files(ctx):
 
 
 def config(ctx, backend=None, codex=None):
+    if ctx.get("supervised"):
+        from . import supervised
+
+        return supervised.config(ctx, backend)
     if ctx.get("assembly"):
         if (
             ctx.get("code") != VERSION
@@ -660,6 +668,14 @@ def config(ctx, backend=None, codex=None):
 
 
 def plan(directory, project, request, *, backend=None, rid=None, save=True, codex=None):
+    request = dict(request)
+    mode = request.pop("mode", "lab" if backend else "supervised")
+    if mode == "supervised":
+        from . import supervised
+
+        return supervised.plan(directory, project, request, backend, rid, save)
+    if mode != "lab":
+        raise ValueError("Unknown project mode")
     ctx = scope(project, request, directory)
     backend = backend or live(ctx, request.get("workers"))
     ctx["workers"] = [w.id for w in backend[0]]
@@ -709,6 +725,10 @@ def summary(j, row):
             strategy=ctx["strategy"],
             grants=ctx["grants"],
         )
+    if ctx.get("supervised"):
+        for key in ("supervised", "catalog", "edits", "installation", "bundle"):
+            if key in ctx:
+                data[key] = ctx[key]
     data["investigate"] = ctx.get("investigate", False)
     data["parents"] = ctx.get("parents", {})
     data["result"] = (row.get("result") or {}).get("value")
@@ -770,6 +790,13 @@ def replay(j, row):
             or j.signal(rid, "openaiApproval")[0] != "true"
         ):
             raise ValueError("Missing Codex decision")
+    if ctx.get("supervised"):
+        from . import supervised
+
+        supervised.replay(ctx, trace)
+        return dict(
+            result, new_cc=0, workflow=ctx["kind"], result=summary(j, row)["result"]
+        )
     shared = [x for x in trace["attempts"] if x["action"] == "codex"]
     if len(shared) > 1:
         raise ValueError("Unexpected duplicate Codex request")

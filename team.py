@@ -101,6 +101,24 @@ async def local(packet):
         import team_queue
 
         return team_queue.rpc(op, **d)
+    if op in ("desk-move", "desk-copy", "desk-ticket"):
+        from qtree_code import placement
+
+        if op == "desk-copy":
+            return await placement.receive(d)
+        if op == "desk-ticket":
+            return placement.ticket(**d)
+        if not set(d) <= {"project", "rid", "change"}:
+            raise ValueError("Unknown placement options")
+        return await placement.dispatch(**d)
+    if op == "desk-server":
+        from qtree_code import managed
+
+        return await asyncio.to_thread(managed.control, d)
+    if op == "activity" and not d:
+        from qtree_code import activity
+
+        return await asyncio.to_thread(activity.inventory)
     if op == "flow":
         import team_workflows
 
@@ -384,11 +402,30 @@ async def ui(data):
     op, arg = a["op"], a.get("args", "").strip()
     current = db.get("selected", thread)
     from qtree_code import ui as code_ui
-    if op.startswith("team-code-") or (op=="fanout" and arg.split(maxsplit=1) and arg.split(maxsplit=1)[0] in {"--"+k for k in code_ui.JOBS}):
-        return await code_ui.menu_for(a,current)
+
+    if op.startswith("team-code-"):
+        return await code_ui.menu_for(a, current)
+    if op == "fanout" and current:
+        lab = arg.startswith("--lab ")
+        if lab:
+            arg = arg[6:].strip()
+            a = dict(a, args=arg, lab=True)
+        first = arg.split(maxsplit=1)[0] if arg else ""
+        if first in {"--" + k for k in code_ui.JOBS}:
+            return await code_ui.menu_for(a, current)
+        if not lab and first not in ("--flow", "--harness"):
+            if first == "--edit":
+                return await code_ui.menu_for(dict(op="team-code-inbox"), current)
+            if first.startswith("--"):
+                raise ValueError(
+                    "Use --research or --review for evidence. Earlier team modes require /fanout --lab followed by the original options."
+                )
+            return await code_ui.menu_for(
+                dict(op="fanout", args="--research " + arg), current
+            )
     if (
         op == "fanout"
-        and arg.startswith(("--flow ","--harness "))
+        and arg.startswith(("--flow ", "--harness "))
         or op.startswith("team-flow-")
         or (
             op in ("result", "cancel", "team-watch")
@@ -414,25 +451,36 @@ async def ui(data):
     if op == "team":
         return menu(
             "Project team",
-            f"{current or 'local chat'} · {home(current)} · Qwen lead by default",
+            f"{current or 'local chat'} · {home(current)} · "
+            + ("Supervised project jobs" if current else "Qwen lead"),
             [
                 *(code_ui.options() if current else []),
                 option(
-                    "New investigation", "Preview before spending", draft="/fanout "
+                    "Find evidence" if current else "New investigation",
+                    "Preview before spending",
+                    draft="/fanout ",
                 ),
                 *(
                     [
                         option(
-                            "Propose tested changes",
-                            "Review project and writers",
-                            draft="/fanout --edit ",
+                            "Earlier team experiments",
+                            "Explicit lab mode permits model-generated edits",
+                            draft="/fanout --lab --edit ",
                         )
                     ]
                     if current
                     else []
                 ),
-                option("Checked arithmetic","Free Python workers. Requires approval",draft='/fanout --harness {"category":"verify","inputs":{"a":6,"b":11}}'),
-                option("Try a workflow","Free example on the selected home",draft="/fanout --flow digits"),
+                option(
+                    "Checked arithmetic",
+                    "Free Python workers. Requires approval",
+                    draft='/fanout --harness {"category":"verify","inputs":{"a":6,"b":11}}',
+                ),
+                option(
+                    "Try a workflow",
+                    "Free example on the selected home",
+                    draft="/fanout --flow digits",
+                ),
                 option("Team runs", "Results and cancellations", op="team-jobs"),
                 option("Project homes", "Choose who coordinates", op="projects"),
             ],
@@ -530,7 +578,8 @@ async def ui(data):
                     else "Preview with warming",
                     "Get another quote without spending",
                     op="fanout",
-                    args=("--workflow " if spec.get("workflow") else "")
+                    args=("--lab " if current else "")
+                    + ("--workflow " if spec.get("workflow") else "")
                     + ("--serial " if spec.get("serial") else "")
                     + ("--openai " if spec["lead"] == "openai" else "")
                     + ("--edit " if spec["mode"] == "edit" else "")
@@ -816,6 +865,11 @@ def main():
             if command == "_gate":
                 peer = os.environ.get("QTREE_PEER")
                 if peer not in FLEET.clients or data.get("op") not in (
+                    "activity",
+                    "desk-server",
+                    "desk-move",
+                    "desk-copy",
+                    "desk-ticket",
                     "describe",
                     "exists",
                     "flow",

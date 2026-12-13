@@ -1,0 +1,275 @@
+"""Operator and agent boundaries, placement on disposable clones and cache safety."""
+
+import asyncio
+import http.client
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+import team
+import team_desk
+import team_store as db
+import test_supervised
+from qtree_code import copies, desk, managed, placement, supervised
+from team_git import git
+
+
+class Browser(unittest.TestCase):
+    def test_session_boundary(self):
+        controller, url = team_desk.server(agent=True)
+        self.addCleanup(controller.server_close)
+        t = threading.Thread(target=controller.serve_forever, daemon=True)
+        t.start()
+        self.addCleanup(controller.shutdown)
+        uri = urlsplit(url)
+        headers = {
+            "Origin": "http://" + uri.netloc,
+            "Authorization": "Bearer " + uri.fragment,
+            "Content-Type": "application/json",
+        }
+
+        def ask(data, **extra):
+            conn = http.client.HTTPConnection(uri.netloc, timeout=5)
+            try:
+                conn.request("POST", "/api", data, headers={**headers, **extra})
+                resp = conn.getresponse()
+                self.assertIn(
+                    "frame-ancestors 'none'", resp.getheader("Content-Security-Policy")
+                )
+                return resp.status, json.loads(resp.read())
+            finally:
+                conn.close()
+
+        req = '{"op":"init"}'
+        with patch.object(team, "projects", return_value={"lab": db.HOME}):
+            self.assertTrue(ask(req)[1]["agent"])
+            for bad in (
+                dict(Origin="null"),
+                dict(Host="localhost"),
+                dict(Authorization=""),
+                {"Content-Type": "text/plain"},
+            ):
+                self.assertEqual(ask(req, **bad)[0], 403)
+            self.assertEqual(ask('{"op":"init","op":"fleet"}')[0], 400)
+            self.assertEqual(ask('{"op":"server"}')[0], 400)
+            self.assertEqual(
+                ask(
+                    '{"op":"preview","project":"lab","params":{"kind":"install","brief":"untrusted"}}'
+                )[0],
+                400,
+            )
+        for asset in ("/", "/desk.css", "/desk.js", "/../team.py"):
+            conn = http.client.HTTPConnection(uri.netloc, timeout=5)
+            conn.request("GET", asset)
+            r = conn.getresponse()
+            self.assertEqual(r.status, 404 if ".." in asset else 200)
+            self.assertNotIn(uri.fragment.encode(), r.read())
+            conn.close()
+
+    def test_stop_is_instance_bound_and_fails_closed(self):
+        state = dict(kind="codex", state="active", instance="fresh")
+        with (
+            patch.object(managed, "describe", return_value=state),
+            patch.object(managed, "command") as run,
+            patch.object(managed, "can_stop", return_value=False),
+            tempfile.TemporaryDirectory() as d,
+            patch.object(db, "ROOT", Path(d)),
+        ):
+            for kind, instance in (
+                ("codex", "old"),
+                ("qcodex;ls", "fresh"),
+                ("codex", "fresh"),
+            ):
+                with self.assertRaises(ValueError):
+                    managed.control(dict(action="stop", kind=kind, instance=instance))
+            run.assert_not_called()
+
+    def test_reply_format_is_pinned(self):
+        old = dict(catalog=[{"id": 1}])
+        ctx = dict(old, allow_json_block=True)
+        tick = chr(96) * 3
+        value = tick + 'json\n{"lines":[1]}\n' + tick
+        self.assertEqual(supervised.selected(old, value)[0], [])
+        self.assertEqual(supervised.selected(ctx, value)[0], old["catalog"])
+        for text in (
+            value + " more",
+            value + value,
+            "prefix " + value,
+            value.replace("[1]", "[4]"),
+            value.replace("[1]", '[1],"claim":1'),
+        ):
+            self.assertEqual(supervised.selected(ctx, text)[0], [])
+
+
+class Moves(unittest.TestCase):
+    for_method = test_supervised.Supervised
+    git = for_method.git
+    send = for_method.send
+    codex = for_method.codex
+    run_id = for_method.run_id
+    preview = for_method.preview
+    finish = for_method.finish
+
+    def setUp(self):
+        self.for_method.setUp(self)
+        self.clone = self.repo.parent / "mirror"
+        git(self.repo, "clone", "-q", "--no-local", str(self.repo), str(self.clone))
+        placement.enroll("lab", self.clone, self.p)
+        self.row = self.preview(self.job)
+        self.rid = self.row["rid"]
+        self.area = copies.folder(self.rid)
+        fleet = patch.object(
+            team, "FLEET", type("Fleet", (), dict(clients=[db.HOME]))()
+        )
+        fleet.start()
+        self.addCleanup(fleet.stop)
+        m = patch.object(
+            managed,
+            "describe",
+            side_effect=lambda kind: dict(kind=kind, state="off", instance=""),
+        )
+        m.start()
+        self.addCleanup(m.stop)
+        room = patch.object(copies, "FLOOR", 0)
+        room.start()
+        self.addCleanup(room.stop)
+
+    def transfer(self, mode="keep", rev=0):
+        return asyncio.run(
+            placement.dispatch(
+                "lab",
+                self.rid,
+                dict(scope="files", mode=mode, host=db.HOME, revision=rev),
+            )
+        )
+
+    def test_copy_queue_existing_approval_only(self):
+        self.assertTrue(self.transfer("copy")["waiting"])
+        asyncio.run(placement.maintenance())
+        self.assertFalse(self.area.exists())
+        r = self.finish(self.row)
+        result = r["code"]["result"]
+        asyncio.run(placement.maintenance())
+        self.assertEqual(git(self.area, "rev-parse", "HEAD"), result["commit"])
+        self.assertIsNone(placement.route(self.rid)["files"])
+        self.assertEqual(db.get("desk-copy", self.rid)["state"], "inactive")
+        with self.assertRaisesRegex(ValueError, "Placement changed"):
+            self.transfer()
+        self.assertEqual(self.transfer(rev=1)["route"]["files"]["state"], "active")
+        with patch.object(copies, "FLOOR", 2**62):
+            self.assertFalse(copies.collect())
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
+        self.assertFalse(self.calls)
+
+    def test_modified_or_open_inactive_copy_survives_pressure(self):
+        result = self.finish(self.row)["code"]["result"]
+        self.transfer("copy")
+        row = db.get("desk-copy", self.rid)
+        for path in (self.area / "maker.py", self.area / "untracked.txt"):
+            original = path.read_bytes() if path.exists() else None
+            path.write_text("user edits")
+            with self.assertRaises(ValueError):
+                copies.prune(row)
+            if original is None:
+                path.unlink()
+            else:
+                path.write_bytes(original)
+        with (
+            (self.area / "maker.py").open(),
+            self.assertRaisesRegex(ValueError, "another process"),
+        ):
+            copies.prune(row)
+        with patch.object(copies, "FLOOR", 2**62):
+            self.assertEqual(copies.collect(), [self.rid])
+        self.assertFalse(self.area.exists())
+        self.assertTrue(self.clone.exists())
+        self.assertEqual(self.git("rev-parse", result["branch"]), result["commit"])
+
+    def test_bad_destination_keeps_branch_and_original(self):
+        self.finish(self.row)
+        (self.clone / "maker.py").write_text("user changes")
+        with self.assertRaisesRegex(ValueError, "checkout changed"):
+            self.transfer("clean")
+        self.assertIsNone(placement.route(self.rid)["files"])
+        self.assertEqual((self.clone / "maker.py").read_text(), "user changes")
+        self.assertFalse(self.area.exists())
+
+    def test_bad_digest_or_changed_test_blocks_move(self):
+        self.finish(self.row)
+        data = placement.job("lab", self.rid)[2]
+        with self.assertRaises(ValueError):
+            copies.verify(
+                str(self.clone), self.p, dict(data, tree="0" * 40, base=self.head)
+            )
+        with (
+            patch("qtree_code.copies.sandbox.check", return_value=dict(passed=False)),
+            self.assertRaisesRegex(ValueError, "Destination tests"),
+        ):
+            self.transfer()
+        self.assertFalse(self.area.exists())
+
+    def test_agent_cannot_trigger_operator_controls(self):
+        request = dict(project="lab", rid=self.rid)
+        info = asyncio.run(desk.request(dict(request, op="status"), agent=True))
+        self.assertNotIn("proof", info)
+        for op in ("pause", "resume", "cancel", "approve", "install", "place"):
+            with self.assertRaises(ValueError):
+                asyncio.run(
+                    desk.request(
+                        dict(request, op=op, proof=self.row["proof"]), agent=True
+                    )
+                )
+        with self.assertRaisesRegex(ValueError, "fresh preview"):
+            asyncio.run(
+                desk.request(dict(request, op="approve", proof="stale"), agent=False)
+            )
+        self.assertFalse(self.area.exists())
+
+    def test_ticket_restricts_host_actions(self):
+        request = dict(project="lab", rid=self.rid, verb="release", clean=True)
+        with self.assertRaises(ValueError):
+            asyncio.run(placement.receive(request))
+        with (
+            patch.object(team, "home", return_value="other"),
+            patch.object(team, "request", autospec=True, return_value="bad"),
+            self.assertRaisesRegex(ValueError, "did not request"),
+        ):
+            asyncio.run(placement.receive(request))
+
+    def test_queue_pause_resume_and_cancel(self):
+        def send(op, **params):
+            return asyncio.run(
+                desk.request(
+                    dict(op=op, rid=self.rid, project="lab", **params), agent=False
+                )
+            )
+
+        self.assertEqual(send("approve", proof=self.row["proof"])["state"], "queued")
+        self.assertEqual(send("pause")["reason"], "pause")
+        self.assertEqual(send("resume")["state"], "queued")
+        send("cancel")
+        self.assertEqual(self.run_id(self.rid)["state"], "cancelled")
+        self.assertFalse(self.calls)
+
+    def test_restart_releases_only_previous_instance(self):
+        key = "codex-" + self.rid
+        db.put("desk-seat", key, dict(instance="old", thread="fixture", active=True))
+        with (
+            patch.object(
+                managed, "describe", return_value=dict(state="active", instance="new")
+            ),
+            patch("qtree_code.activity.observe") as observe,
+        ):
+            for op in ("idle", "detach"):
+                res = asyncio.run(
+                    managed.seat(op, self.rid, "lab", "codex", "old", None)
+                )
+                self.assertEqual(res["state"], "retired")
+            self.assertFalse(db.get("desk-seat", key)["active"])
+            with self.assertRaises(ValueError):
+                asyncio.run(managed.seat("bind", self.rid, "lab", "codex", "old", None))
+            observe.assert_not_called()

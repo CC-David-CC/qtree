@@ -1,5 +1,11 @@
 # Project teams in qtree and Qcodex
 
+For a selected project, new jobs use [supervised mode](DESK.md).
+The unprefixed team examples here use local chat. In a selected
+project, insert `--lab` immediately after `/fanout` to opt into the
+same team experiment. A plain project question now returns source lines.
+
+
 See [pull writers and moving a project home](WRITERS.md) for multi-host edits, enrollment and recovery.
 
 ## First question
@@ -75,7 +81,7 @@ after the host name and give a new question. The preview should show
 and changed data transfer have their own prices. Each new approved run can
 buy these steps again. Reopening a result costs zero CC.
 
-For code, use `/fanout --edit --gpu-prepare --checks 2 --on r730 REQUEST`
+For code, use `/fanout --lab --edit --gpu-prepare --checks 2 --on r730 REQUEST`
 on a registered project with tests. Workers push only task branches to
 the configured exchange. Review the integration commit on the project home.
 

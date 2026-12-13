@@ -36,6 +36,21 @@ def git(path, *args, binary=False):
     return run.stdout if binary else run.stdout.decode().strip()
 
 
+def identity(repo, *, fixture=False):
+    """Use the Git identity of the operator, including deliberate repository overrides."""
+    try:
+        for kind in ("AUTHOR", "COMMITTER"):
+            git(repo, "-c", "user.useConfigOnly=true", "var", "GIT_" + kind + "_IDENT")
+    except ValueError:
+        if fixture:
+            git(repo, "config", "user.name", "qtree qualification")
+            git(repo, "config", "user.email", "qualification@example.invalid")
+            return
+        raise ValueError(
+            "Configure your Git user.name and user.email on this host before creating a tested branch"
+        ) from None
+
+
 def policy(repo, paths, checks, remote, branch):
     root = Path(repo).expanduser().resolve(strict=True)
     if Path(git(root, "rev-parse", "--show-toplevel")) != root:

@@ -1,15 +1,19 @@
 # Running a project from any Surface
 
+For a selected project, new jobs use [supervised mode](DESK.md).
+The examples here opt in to model-written team experiments with `--lab`.
+
+
 Give the project one always-on home. It keeps the run ID, approvals and receipts. A writer can use a different physical machine for inference. The host that runs its app server owns its working files. The home and writers can run on the same or separate hosts.
 
 ## From Qcodex
 
 1. Choose `/project number-lab`.
-2. Use `/fanout Which lines define the output?` for a report or `/fanout --edit Fix duplicate detection and its documentation` for changes.
+2. Use `/fanout --lab Which lines define the output?` for a report or `/fanout --lab --edit Fix duplicate detection and its documentation` for changes.
 3. Check the home, revision, files, commands, eligible machines, exchange and rates. Approve once if they match. The home keeps running when this Surface sleeps.
 4. On any linked Surface use `/result RUN_ID` or `/team` → **Team runs**. The home reports the combined SHA, files, checks and per-step CC. Review the branch before publishing.
 
-`/fanout --checks 4 --on r730 QUESTION` requests four independent checks. Order the options as `[--openai] [--edit] [--checks N] [--on HOST[,HOST]] [--from RUN_ID]`. A saved turn can be reused for read-only work. The CLI accepts `qtree fanout --project NAME --mode edit --checks 4 --cpu qwen4-r730-cpu 'REQUEST'`.
+`/fanout --lab --checks 4 --on r730 QUESTION` requests four independent checks. Order the options as `[--openai] [--edit] [--checks N] [--on HOST[,HOST]] [--from RUN_ID]`. A saved turn can be reused for read-only work. The CLI accepts `qtree fanout --project NAME --mode edit --checks 4 --cpu qwen4-r730-cpu 'REQUEST'`.
 
 A project report can quote exact lines. The home looks up the selected lines in the pinned Git objects and records their location and hash. The verification covers the quoted text. The model can still miss a relevant line or misunderstand it. Missing, conflicting or unsupported material is marked unresolved. A successful edit reports the exact changes and the checks that passed. Read the diff before relying on the code. The controller never merges into main automatically.
 
