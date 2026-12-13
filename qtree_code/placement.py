@@ -93,6 +93,7 @@ def local(project, rid, verb, base, profile, **options):
                 repo=repo,
                 copy=copies.describe(row) if row else None,
                 managed=[managed.describe(k) for k in managed.KINDS],
+                access_choices=managed.access_choices(),
             )
         if verb == "prepare":
             return copies.prepare(
@@ -121,6 +122,8 @@ def local(project, rid, verb, base, profile, **options):
                     options["kind"],
                     options["instance"],
                     options.get("workspace"),
+                    access=options.get("access", "read-only"),
+                    expected=options.get("expected"),
                 )
             )
     raise ValueError("Unknown placement operation")
@@ -176,12 +179,28 @@ def route(rid):
     return db.get("desk-route", rid, dict(files=None, server=None, revision=0))
 
 
+def assigned_access(route):
+    # Legacy Desk threads were always started with read-only / never.
+    prior = route.get("server")
+    access = route.get("access")
+    if prior:
+        known = prior.get("access", "read-only")
+        if access is not None and access != known:
+            raise ValueError("Conflicting access records")
+        access = known
+    if access is not None and access not in managed.POLICIES:
+        raise ValueError("Unrecognized assignment access")
+    return access
+
+
 async def dispatch(project, rid, change=None, *, execute=False):
     if not isinstance(rid, str) or not RUN.fullmatch(rid):
         raise ValueError("Invalid run ID")
     with copies.lock("desk-" + rid):
         row, ctx, data = await asyncio.to_thread(job, project, rid)
         old = route(rid)
+        access = assigned_access(old)
+        choices = managed.access_choices()
         pending = db.get("desk-pending", rid)
         if execute:
             if not pending or pending.get("state") != "waiting" or not data:
@@ -230,12 +249,18 @@ async def dispatch(project, rid, change=None, *, execute=False):
                 rid=rid,
                 home=db.HOME,
                 route=old,
+                access=access,
+                access_choices=choices,
                 pending=pending,
                 state=row["state"],
                 targets=targets,
             )
 
-        keys(change, ["scope", "host", "mode", "revision"], ["kind", "instance"])
+        keys(
+            change,
+            ["scope", "host", "mode", "revision"],
+            ["kind", "instance", "access"],
+        )
         host, scope, mode = change["host"], change["scope"], change["mode"]
         files = scope in ("files", "both")
         server = scope in ("server", "both")
@@ -263,8 +288,24 @@ async def dispatch(project, rid, change=None, *, execute=False):
             raise ValueError("Choose an enrolled host")
         if files and old["files"] and host == old["files"]["host"] and not server:
             raise ValueError("That is already the active directory")
+        if "access" in change and (not server or detach):
+            raise ValueError("Only a first app-server assignment can select access")
+        if server and not detach:
+            requested = change.get(
+                "access", access or ("read-only" if execute else choices[-1])
+            )
+            if access is not None and requested != access:
+                raise ValueError("Keep the original job access when moving servers")
+            access = requested
+            change = dict(change, access=access)
         if not detach:
             target = await remote(host, "inspect")
+            if server and (
+                access not in choices or access not in target.get("access_choices", [])
+            ):
+                raise ValueError(
+                    "The destination cannot preserve this job's access. Original kept."
+                )
             if server and not any(
                 x["kind"] == change.get("kind")
                 and x["instance"] == change.get("instance")
@@ -290,6 +331,8 @@ async def dispatch(project, rid, change=None, *, execute=False):
                 kind=which["kind"],
                 instance=which["instance"],
                 workspace=workspace,
+                access=access,
+                expected=which.get("thread") if verb != "bind" else None,
             )
 
         source = old["files"]
@@ -303,6 +346,8 @@ async def dispatch(project, rid, change=None, *, execute=False):
         if source and files:
             await remote(source["host"], "check", commit=data["commit"])
         new = dict(old, revision=old["revision"] + 1, updated=time.time())
+        if access is not None:
+            new["access"] = access
         release = False
         if files:
             if mode == "keep" and not source and host != db.HOME:
@@ -318,6 +363,8 @@ async def dispatch(project, rid, change=None, *, execute=False):
                 host=db.HOME, branch="task/" + rid + "/tested", commit=data["commit"]
             )
             new["server"] = await seat(selected, "bind", workspace)
+            if new["server"].get("access") != access:
+                raise ValueError("Destination did not verify the original permissions")
         if detach:
             new["server"] = None
         if (await asyncio.to_thread(job, project, rid))[2] != data:

@@ -15,7 +15,8 @@ the original GPU may still finish sooner.
 Run `qtree desk` for a private Chromium window. Inspect app servers,
 RAM, disks, source lines and jobs. Drag a supervised job to a compatible
 host to copy or move its tested files, open a fresh dedicated session,
-or do both. Run `qtree desk --agent --no-open` for a separate session
+or do both. Desk preserves the confirmed [session permissions](DESK.md#session-permissions)
+when you move a job. Run `qtree desk --agent --no-open` for a separate session
 that can inspect and prepare work. See [Qtree Desk](DESK.md) for setup,
 permissions, placement and cleanup.
 

@@ -14,7 +14,7 @@ on Ctrl+C or after eight hours. Use `--hours 24` for a longer session.
 | `qtree code` | Register trusted profiles at the home. Submit exact edits, examine the map, approve a preview by digest and replay the results. |
 | `qtree flow` and `qtree harness` | Define and exercise the deterministic workflow and its acceptance rules. |
 | Codex or a human lead | Prepare exact edits for a named base revision. The supervised workflow never escalates to an outside model on failure. |
-| Dedicated Codex and Qcodex app servers | Receive a fresh read-only job thread with a pointer to the verified work. No inference is required for placement. |
+| Dedicated Codex and Qcodex app servers | Open a job thread with the saved sandbox and approval settings. No inference is required for placement. |
 | WebOS and PCC | Provide model availability, inference, charges and cache operations. A model worker is independent of the app server and Git checkout. |
 | Git | Hold tested branches at the home. Copies use separate detached worktrees on registered clones. |
 
@@ -118,6 +118,42 @@ is `~/.local/state`. Older versions remain available. This prototype
 accepts only a registered user-local bundle. It has no control for
 arbitrary shell commands, packages, privileged installs or service restarts.
 
+## Session permissions
+
+The first app-server assignment saves a permission preset for that job.
+Desk sends it at thread startup, verifies the returned sandbox, approval
+policy and working directory, and keeps the confirmed preset at the project
+home. A move, release, restart or rebind preserves that choice. A pending
+move keeps the choice from its preview. If a destination cannot honor it,
+Desk refuses the move. An existing assignment from an older release
+remains read-only.
+
+| Preset | Codex sandbox | Approvals |
+|---|---|---|
+| Read-only | `read-only` | `never` |
+| Workspace write | `workspace-write` | `on-request` |
+| YOLO | `danger-full-access` | `never` |
+
+To allow all three and default new job sessions to YOLO, run
+`qtree desk --default-access yolo` locally on the project home and
+participating hosts. The setting is private to each host account.
+Unconfigured hosts allow only read-only. The initial selector offers the
+presets available on both machines, with the highest permitted one selected.
+Use `qtree desk --default-access workspace-write` or
+`qtree desk --default-access read-only` to lower the ceiling. This does
+not change a running thread.
+
+**YOLO gives the thread full access as the host user without Codex
+permission prompts.** This includes files beyond the project. Use it
+only for trusted jobs. Desk still requires separate approval for its
+install action. That workflow check cannot contain arbitrary commands
+run under an unrestricted account. The preview-only browser role and
+unrelated terminal settings stay unchanged.
+
+Desk records what the app server confirms at startup. Later thread
+status reads do not report the sandbox and approval settings. Desk
+does not import permission changes made outside the controller.
+
 ## Host setup and placement
 
 Install the same qtree release and project tools on each enrolled host.
@@ -158,7 +194,7 @@ Check the current placement after a connection failure before retrying.
 | Copy only | Reconstruct the tested result on another registered clone. Leave the active location unchanged. |
 | Move and keep a copy | Activate the verified destination and mark the former Desk worktree inactive for a possible return. |
 | Move and clean up | After switching, remove the previous Desk worktree only if still clean and unused. An original checkout and its branches are always protected. |
-| App server only | Open or reuse a dedicated read-only thread and write its private `job.json` pointer. The directory stays at its current host. |
+| App server only | Open or reuse a thread with the original job permissions. The active files stay in place. The directory stays at its current host. |
 | Working directory and app server | Put both on the chosen compatible host. |
 | Release session | Unassign the idle thread so its dedicated server can be stopped. |
 
@@ -169,9 +205,12 @@ Only supervised, zero-CC fix and build jobs based directly on the enrolled
 revision qualify. A preview never causes an unapproved job to run.
 
 A server handoff leaves existing conversations, terminals, credentials,
-PCC state and live turns in place. The new server receives placement
-metadata, with no transcript or paid prompt. A remote working directory
-is referenced by host and path. Desk does not mount it. An idle ephemeral thread can
+PCC state and live turns in place. When the verified worktree and the
+server are on the same host, the thread opens in that worktree. If
+the files are remote or only a tested branch exists, the thread opens
+in a private folder containing `job.json` with the job reference. Desk
+does not mount remote files. Choose **Working directory and app server**
+to edit the verified copy locally. An idle ephemeral thread can
 unload. Its assignment survives and the controller can open a fresh
 thread on the next bind. A busy or unobservable thread blocks handoff.
 The project home continues to perform the original build. Files can move

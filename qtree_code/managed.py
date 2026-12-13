@@ -6,9 +6,71 @@ import subprocess
 import time
 from pathlib import Path
 
+import team_store as db
 from qtree_harness.registry import keys
 
 KINDS = ("codex", "qcodex")
+# Ordered by access. Each preset is a complete, reproducible thread/start policy.
+POLICIES = {
+    "read-only": ("readOnly", "never"),
+    "workspace-write": ("workspaceWrite", "on-request"),
+    "yolo": ("dangerFullAccess", "never"),
+}
+
+
+def access_choices():
+    # Each host opts into its own maximum. Never infer a grant from the SSH account.
+    limit = db.get("desk-settings", "access", "read-only")
+    if limit not in POLICIES:
+        raise ValueError("Unknown Desk access setting")
+    names = list(POLICIES)
+    return names[: names.index(limit) + 1]
+
+
+def check_access(access, response, cwd):
+    expected, approval = POLICIES[access]
+    actual = response["sandbox"]
+    if (
+        actual["type"] != expected
+        or response["approvalPolicy"] != approval
+        or response["cwd"] != str(cwd)
+        or (
+            access != "yolo"
+            and (actual.get("networkAccess") or actual.get("writableRoots"))
+        )
+        or (
+            access == "workspace-write"
+            and (
+                response.get("approvalsReviewer") != "user"
+                or actual.get("excludeTmpdirEnvVar")
+                or actual.get("excludeSlashTmp")
+            )
+        )
+    ):
+        raise ValueError(
+            "Destination did not grant the requested sandbox, approvals and working directory"
+        )
+
+
+def job_directory(rid, project, workspace, root):
+    from . import copies
+
+    if not workspace or not workspace.get("host"):
+        raise ValueError("Missing job workspace")
+    if workspace["host"] != db.HOME or not workspace.get("path"):
+        return root
+    row = db.get("desk-copy", rid)
+    if (
+        not row
+        or row["project"] != project
+        or row["state"] != "active"
+        or row["commit"] != workspace["commit"]
+        or workspace["path"] != str(copies.folder(rid))
+    ):
+        raise ValueError("Local session requires the active verified Desk worktree")
+    return copies.valid(row)
+
+
 RUNTIME = Path("/run/user") / str(os.getuid())
 ENV = {
     **os.environ,
@@ -132,19 +194,40 @@ def _control(data):
     return describe(kind)
 
 
-async def seat(action, rid, project, kind, instance, workspace):
-    """Create an empty read-only job thread, without starting a model turn."""
+async def seat(
+    action,
+    rid,
+    project,
+    kind,
+    instance,
+    workspace,
+    *,
+    access="read-only",
+    expected=None,
+):
+    """Bind a job with the confirmed Desk policy, without starting a model turn."""
     import asyncio
     import json
     from uuid import UUID
-
-    import team_store as db
 
     from . import activity
 
     now = describe(kind)
     key = kind + "-" + rid
     record = db.get("desk-seat", key)
+    if access not in POLICIES or (action == "bind" and access not in access_choices()):
+        raise ValueError("The requested job access is not enabled on this host")
+    if (
+        action in ("idle", "detach")
+        and expected is not None
+        and (
+            not record
+            or record["thread"] != expected
+            or not record.get("active")
+            or record.get("access", "read-only") != access
+        )
+    ):
+        raise ValueError("Original job thread or access changed. Refresh the job.")
     if now["state"] != "active" or now["instance"] != instance:
         if (
             action in ("idle", "detach")
@@ -168,40 +251,70 @@ async def seat(action, rid, project, kind, instance, workspace):
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = root / "job.json"
     previous = record.get("thread") if record else None
+    previous_cwd = record.get("cwd", str(root)) if record else str(root)
+    cwd = (
+        str(job_directory(rid, project, workspace, root))
+        if action == "bind"
+        else previous_cwd
+    )
+    retired = set(record.get("retired", [])) if record else set()
 
     async def visit(rpc):
         ids = await rpc(2, "thread/loaded/list", dict(limit=48))
         if ids.get("nextCursor"):
             raise ValueError("Server has too many loaded threads")
-        if previous in ids["data"]:
-            tid = previous
-        elif action == "bind":
-            response = await rpc(
-                3,
-                "thread/start",
-                dict(
-                    ephemeral=True,
-                    cwd=str(root),
-                    sandbox="read-only",
-                    approvalPolicy="never",
-                    developerInstructions="Read-only qtree job. The tested placement is in job.json. No permissions to change workflow state or run an installation.",
-                ),
-            )
-            tid = str(UUID(response["thread"]["id"]))
-            if response["sandbox"]["type"] != "readOnly":
-                raise ValueError("Expected a read-only server session")
-        elif previous and record["active"]:
-            # The server has conclusively unloaded this ephemeral thread.
-            return previous
-        else:
+        loaded = set(ids["data"])
+        retired.intersection_update(loaded)
+
+        async def verify(tid, directory, req):
+            t = (await rpc(req, "thread/read", dict(threadId=tid, includeTurns=False)))[
+                "thread"
+            ]
+            if (
+                t["id"] != tid
+                or t["status"]["type"] != "idle"
+                or not t["ephemeral"]
+                or t["cwd"] != directory
+            ):
+                raise ValueError(
+                    "Active, unfamiliar or unavailable session. Wait for a safe handoff."
+                )
+
+        if previous and previous in loaded:
+            await verify(previous, previous_cwd, 3)
+            if action != "bind" or (
+                record["active"]
+                and previous_cwd == cwd
+                and record.get("access", "read-only") == access
+            ):
+                return previous
+            # Rebind after a file move. Keep track of the previous idle ephemeral
+            # thread for the stop check until its server unloads it.
+            retired.add(previous)
+        elif action != "bind":
+            if previous and record["active"]:
+                return previous
             raise ValueError("Server lost the assigned thread. Bind a fresh server.")
-        t = (await rpc(4, "thread/read", dict(threadId=tid, includeTurns=False)))[
-            "thread"
-        ]
-        if t["status"]["type"] != "idle" or not t["ephemeral"] or t["cwd"] != str(root):
-            raise ValueError(
-                "Active, unfamiliar or unavailable session. Wait for a safe handoff."
-            )
+
+        instructions = "This is a qtree job. Use the registered qtree workflow for scheduling and installation. Installation requires separate operator approval."
+        if cwd == str(root):
+            instructions += " The tested files are referenced by job.json. No remote filesystem is mounted here."
+        else:
+            instructions += " The current directory is the verified job worktree. Keep changes in this worktree."
+        response = await rpc(
+            4,
+            "thread/start",
+            dict(
+                ephemeral=True,
+                cwd=cwd,
+                sandbox="danger-full-access" if access == "yolo" else access,
+                approvalPolicy=POLICIES[access][1],
+                developerInstructions=instructions,
+            ),
+        )
+        check_access(access, response, cwd)
+        tid = str(UUID(response["thread"]["id"]))
+        await verify(tid, cwd, 5)
         return tid
 
     try:
@@ -217,14 +330,24 @@ async def seat(action, rid, project, kind, instance, workspace):
     if action == "bind":
         import tempfile
 
-        payload = dict(project=project, run=rid, workspace=workspace)
+        payload = dict(
+            project=project, run=rid, workspace=workspace, access=access, cwd=cwd
+        )
         with tempfile.NamedTemporaryFile(mode="w", dir=root, delete=False) as stream:
             json.dump(payload, stream)
         Path(stream.name).replace(path)
         db.put(
             "desk-seat",
             key,
-            dict(instance=instance, thread=tid, used=time.time(), active=True),
+            dict(
+                instance=instance,
+                thread=tid,
+                used=time.time(),
+                active=True,
+                access=access,
+                cwd=cwd,
+                retired=sorted(retired),
+            ),
         )
     elif action == "detach":
         db.put("desk-seat", key, dict(record, active=False))
@@ -235,6 +358,8 @@ async def seat(action, rid, project, kind, instance, workspace):
         instance=instance,
         thread=tid,
         folder=str(root),
+        cwd=cwd,
+        access=access,
         socket=now["socket"],
     )
 
@@ -243,8 +368,6 @@ def can_stop(kind, instance):
     """Only empty units or our own inactive, idle, disposable threads."""
     import asyncio
 
-    import team_store as db
-
     from .activity import observe
 
     records = [
@@ -252,7 +375,7 @@ def can_stop(kind, instance):
     ]
     if any(r["active"] for r in records):
         return False
-    owned = {r["thread"] for r in records}
+    owned = {tid for r in records for tid in [r["thread"], *r.get("retired", [])]}
 
     async def visit(rpc):
         result = await rpc(2, "thread/loaded/list", dict(limit=48))

@@ -273,3 +273,172 @@ class Moves(unittest.TestCase):
             with self.assertRaises(ValueError):
                 asyncio.run(managed.seat("bind", self.rid, "lab", "codex", "old", None))
             observe.assert_not_called()
+
+    def test_legacy_cannot_be_upgraded_by_move(self):
+        self.assertEqual(
+            placement.assigned_access({"server": {"kind": "codex"}}), "read-only"
+        )
+        self.assertIsNone(placement.assigned_access({"server": None}))
+        self.assertEqual(
+            placement.assigned_access({"server": None, "access": "yolo"}), "yolo"
+        )
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            placement.assigned_access(
+                {"server": {"access": "workspace-write"}, "access": "yolo"}
+            )
+        db.put("desk-settings", "access", "yolo")
+        db.put(
+            "desk-route",
+            self.rid,
+            dict(revision=0, files=None, server={"kind": "codex"}),
+        )
+        with self.assertRaisesRegex(ValueError, "original job access"):
+            asyncio.run(
+                placement.dispatch(
+                    "lab",
+                    self.rid,
+                    dict(
+                        scope="server",
+                        mode="keep",
+                        host=db.HOME,
+                        revision=0,
+                        kind="codex",
+                        instance="new",
+                        access="yolo",
+                    ),
+                )
+            )
+
+    def test_reject_unverified_grant_and_approval(self):
+        ok = dict(
+            cwd="/tmp/test",
+            approvalPolicy="never",
+            sandbox={"type": "dangerFullAccess"},
+        )
+        managed.check_access("yolo", ok, ok["cwd"])
+        for change in [
+            dict(approvalPolicy="on-request"),
+            dict(cwd="/elsewhere"),
+            dict(sandbox={"type": "readOnly"}),
+        ]:
+            with self.assertRaisesRegex(ValueError, "Destination"):
+                managed.check_access("yolo", ok | change, ok["cwd"])
+        with self.assertRaises(ValueError):
+            managed.check_access(
+                "workspace-write",
+                dict(
+                    ok,
+                    approvalPolicy="on-request",
+                    approvalsReviewer="user",
+                    sandbox=dict(type="workspaceWrite", networkAccess=True),
+                ),
+                ok["cwd"],
+            )
+
+    def test_queued_assignment_preserves_original_across_server_changes(self):
+        from uuid import uuid4
+
+        threads = {}
+        starts = []
+
+        def server(kind):
+            return dict(
+                kind=kind,
+                state="active",
+                instance=kind + "-1",
+                socket="unix:///private",
+            )
+
+        async def observe(_server, visit):
+            async def rpc(_seq, method, params):
+                if method == "thread/loaded/list":
+                    return dict(data=list(threads))
+                if method == "thread/start":
+                    starts.append(params)
+                    tid = str(uuid4())
+                    threads[tid] = dict(
+                        id=tid,
+                        ephemeral=True,
+                        cwd=params["cwd"],
+                        status=dict(type="idle"),
+                    )
+                    return dict(
+                        thread=threads[tid],
+                        approvalPolicy=params["approvalPolicy"],
+                        sandbox=dict(type="workspaceWrite"),
+                        cwd=params["cwd"],
+                        approvalsReviewer="user",
+                    )
+                self.assertEqual(method, "thread/read")
+                return dict(thread=threads[params["threadId"]])
+
+            return await visit(rpc)
+
+        def assign(kind, scope="server", **params):
+            mode = params.pop("mode", "keep")
+            req = dict(
+                host=db.HOME,
+                scope=scope,
+                mode=mode,
+                revision=placement.route(self.rid)["revision"],
+                kind=kind,
+                instance=kind + "-1",
+                **params,
+            )
+            return asyncio.run(placement.dispatch("lab", self.rid, req))
+
+        with (
+            patch.object(managed, "describe", side_effect=server),
+            patch("qtree_code.activity.observe", side_effect=observe),
+        ):
+            self.assertEqual(managed.access_choices(), ["read-only"])
+            with self.assertRaisesRegex(ValueError, "cannot preserve"):
+                assign("qcodex", access="yolo")
+            db.put("desk-settings", "access", "workspace-write")
+            self.assertTrue(assign("qcodex", "both")["waiting"])
+            self.assertFalse(starts)
+            db.put("desk-settings", "access", "yolo")
+            self.finish(self.row)
+            asyncio.run(placement.maintenance())
+            route = placement.route(self.rid)
+            self.assertEqual(route["access"], "workspace-write")
+            self.assertEqual(route["server"]["cwd"], str(self.area))
+            self.assertEqual(starts[0]["approvalPolicy"], "on-request")
+            self.assertEqual(starts[0]["sandbox"], "workspace-write")
+            with self.assertRaisesRegex(ValueError, "original job access"):
+                assign("codex", access="yolo")
+            tid = route["server"]["thread"]
+            threads[tid]["status"]["type"] = "active"
+            with self.assertRaisesRegex(ValueError, "Active"):
+                assign("codex")
+            self.assertEqual(placement.route(self.rid), route)
+            threads[tid]["status"]["type"] = "idle"
+            target = assign("codex")["route"]
+            self.assertEqual(target["server"]["kind"], "codex")
+            self.assertEqual(target["server"]["access"], "workspace-write")
+            self.assertEqual(starts[0], starts[1])
+            assign("codex", mode="detach")
+            self.assertIsNone(placement.route(self.rid)["server"])
+            self.assertEqual(placement.route(self.rid)["access"], "workspace-write")
+            with self.assertRaisesRegex(ValueError, "original job access"):
+                assign("codex", access="yolo")
+            self.assertFalse(self.calls)
+
+    def test_yolo_never_uses_caller_paths(self):
+        db.put("desk-settings", "access", "yolo")
+        with self.assertRaisesRegex(ValueError, "active verified"):
+            managed.job_directory(
+                self.rid,
+                "lab",
+                dict(host=db.HOME, path="/", commit=self.head),
+                self.repo,
+            )
+        self.assertEqual(
+            managed.job_directory(
+                self.rid,
+                "lab",
+                dict(host="other", path="/", commit=self.head),
+                self.repo,
+            ),
+            self.repo,
+        )

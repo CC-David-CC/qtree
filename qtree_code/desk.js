@@ -609,6 +609,11 @@ function renderMoves() {
  ${hosts.map((h) => `<div class="drop" data-drop="${esc(h.host)}"><div class="row"><h3 class="line">${icon("computer")} ${esc(h.host)}</h3>${chip(h.online ? "online" : "offline")}</div><small>${h.online ? amount(h.resources.disks[0].free) + " free · " + h.managed.filter((x) => x.state === "active").length + " dedicated servers running" : "Unavailable"}</small>${btn("Manage servers", "host", h.host, "link", "Start a dedicated app server before moving a session", !h.online)}</div>`).join("")}</div></section>
  </div></div>`;
 }
+const accessNames = {
+  yolo: "YOLO · full access, no prompts",
+  "workspace-write": "Workspace write · ask when needed",
+  "read-only": "Read-only · no prompts",
+};
 async function placeDialog(rid, target) {
   current = null;
   const data = await api("places", { rid }),
@@ -629,7 +634,7 @@ async function placeDialog(rid, target) {
   const select = `<label>Destination<select id="destination" required>${targets.map((h) => opt(h.host, h.host, h === first)).join("")}</select></label><label>What should change?<select id="scope">${opt("files", "Working directory only")}${opt("server", "App server only")}${opt("both", "Working directory and app server")}${r.server ? opt("detach", "Release the app-server session") : ""}</select></label><div id="methods" class="stack tight"></div>`;
   dialog(
     "Job placement",
-    `<div class="mono sub">${esc(rid)}</div>${dl({ "Project home": data.home, "Active files": r.files ? r.files.host + " · " + r.files.path : "Tested branch on " + data.home, "App server": r.server ? r.server.host + " · " + r.server.kind + " · " + r.server.thread.slice(0, 8) : "Unassigned", "Extra cost": "0 CC" })}
+    `<div class="mono sub">${esc(rid)}</div>${dl({ "Project home": data.home, "Active files": r.files ? r.files.host + " · " + r.files.path : "Tested branch on " + data.home, "App server": r.server ? r.server.host + " · " + r.server.kind + " · " + r.server.thread.slice(0, 8) : "Unassigned", "Saved permissions": accessNames[data.access], "Session folder": r.server?.cwd, "Extra cost": "0 CC" })}
  ${queued ? `<div class="notice warn">${esc(queued.state + " · " + queued.change.host + " · " + (queued.reason || "Waiting for a tested result"))}</div>` : ""}
  <div><h3>Copies and compatibility</h3>${data.targets.map((t) => `<div class="controlrow"><strong>${esc(t.host)}</strong>${t.ready ? chip(t.copy ? (t.copy.state === "active" ? "in use" : "LRU eligible") : "compatible", t.copy?.state === "active" ? "good" : "") : `<span class="sub">${esc(t.error)}</span>`}</div>`).join("")}</div>
  ${human() && queued?.state !== "waiting" && first ? select : ""}`,
@@ -647,6 +652,7 @@ async function placeDialog(rid, target) {
         const s = t.managed.find((x) => x.kind === $("seat").value);
         params.kind = s.kind;
         params.instance = s.instance;
+        params.access = data.access || $("jobaccess").value;
       }
       const result = await api("place", { rid, params });
       closeModal();
@@ -665,9 +671,22 @@ async function placeDialog(rid, target) {
     const files = ["files", "both"].includes(scope),
       server = ["server", "both"].includes(scope);
     const seats = t.managed.filter((m) => m.state === "active");
+    const allowed = (data.access_choices || []).filter((x) =>
+      t.access_choices?.includes(x),
+    );
+    const mismatch =
+      server && !(data.access ? allowed.includes(data.access) : allowed.length);
+    const permissions = !server
+      ? ""
+      : mismatch
+        ? '<div class="notice warn">This host cannot preserve the requested permissions. Choose a compatible host.</div>'
+        : data.access
+          ? `<p class="notice">Keep original permissions · ${esc(accessNames[data.access])}</p>`
+          : `<label>Session permissions<select id="jobaccess">${allowed.map((a) => opt(a, accessNames[a], a === allowed.at(-1))).join("")}</select><small>Desk keeps this choice for future moves of this job.</small></label>`;
+
     $("methods").innerHTML =
       `${files ? `<label>File handling<select id="method">${opt("keep", "Move and keep a copy")}${opt("clean", "Move and clean up")}${scope === "files" ? opt("copy", "Copy only") : ""}</select></label><p class="sub mono">${esc(t.root)}</p>` : ""}
- ${server ? (seats.length ? `<label>Dedicated server<select id="seat" required>${seats.map((s) => opt(s.kind, s.kind === "codex" ? "Codex" : "Qcodex")).join("")}</select></label>` : '<div class="notice warn">Start a dedicated server on this host from Fleet first.</div>') : ""}<div class="notice" id="explain"></div>`;
+ ${server ? (seats.length ? `<label>Dedicated server<select id="seat" required>${seats.map((s) => opt(s.kind, s.kind === "codex" ? "Codex" : "Qcodex")).join("")}</select></label>` : '<div class="notice warn">Start a dedicated server on this host from Fleet first.</div>') : ""}${permissions}<div class="notice" id="explain"></div>`;
     function advice() {
       const mode = $("method")?.value;
       const text = [
@@ -679,10 +698,25 @@ async function placeDialog(rid, target) {
               ? "Keep a return copy until disk space runs low."
               : "The working directory stays where it is.",
       ];
-      if (server)
+      const fileHost = files ? t.host : r.files?.host;
+      const sessionHost = server ? t.host : r.server?.host;
+      const movingSession =
+        server || (scope === "files" && mode !== "copy" && sessionHost);
+      const access = data.access || $("jobaccess")?.value;
+      const full = movingSession && access === "yolo";
+      if (movingSession && !mismatch) {
+        if (full)
+          text.push(
+            "YOLO allows commands and file changes anywhere the host account has access, without Codex prompts.",
+          );
         text.push(
-          "Open a fresh read-only job thread. No live chat history or model request is transferred.",
+          fileHost === sessionHost
+            ? "The session opens in the verified worktree."
+            : "The session opens with a job reference. Remote files are not mounted. Choose both to open the worktree locally.",
         );
+        text.push("No live chat or model request is transferred.");
+      }
+      $("explain").classList.toggle("warn", !!full);
       if (scope === "detach")
         text.push(
           "Release the assigned idle session. The managed server stays running.",
@@ -691,6 +725,7 @@ async function placeDialog(rid, target) {
         text.push("Placement waits for normal job approval and passing tests.");
       $("explain").textContent = text.join(" ");
       $("applymove").disabled =
+        mismatch ||
         (server && !seats.length) ||
         (scope === "files" && t.host === r.files?.host);
       $("applymove").textContent =
@@ -703,6 +738,7 @@ async function placeDialog(rid, target) {
           : "Queue placement";
     }
     if ($("method")) $("method").onchange = advice;
+    if ($("jobaccess")) $("jobaccess").onchange = advice;
     advice();
   }
   $("scope").onchange = methods;
@@ -769,7 +805,7 @@ function guide() {
     [
       "move",
       "App servers · sessions",
-      "Manage dedicated Codex and Qcodex instances here. Moving a session opens a read-only job thread with a pointer to the files. Live terminals stay connected to their original servers.",
+      "Manage dedicated Codex and Qcodex instances here. Desk carries the confirmed permissions to the next session. YOLO means full access as the host account with no Codex prompts. Existing terminals stay connected to their original servers.",
       "Fleet → Manage",
     ],
     [

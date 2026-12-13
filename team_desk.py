@@ -10,7 +10,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from qtree_code import desk
+import team_store as db
+from qtree_code import desk, managed
 from qtree_harness.registry import strict_json
 
 
@@ -98,7 +99,18 @@ def main():
     )
     p.add_argument("--repo", type=Path)
     p.add_argument("--profile", type=Path)
+    p.add_argument(
+        "--default-access",
+        choices=tuple(managed.POLICIES),
+        help="Set this host's default and maximum Desk thread access, then exit",
+    )
     a = p.parse_args()
+    if a.default_access:
+        if a.agent or a.enroll or a.profile or a.repo or a.no_open:
+            p.error("Use --default-access by itself in a local operator shell")
+        db.put("desk-settings", "access", a.default_access)
+        print(f"{db.HOME} · Desk access set to {a.default_access}")
+        return
     if a.enroll or a.repo or a.profile:
         if not (a.enroll and a.repo and a.profile) or a.agent:
             p.error("Specify --enroll PROJECT --repo PATH --profile FILE together")
