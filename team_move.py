@@ -36,11 +36,22 @@ def inspect(name):
             ) AS unsettled FROM runs r WHERE project=?""",
             (name,),
         ).fetchall()
-    blocked = [
-        r["rid"]
-        for r in workflows
-        if r["unsettled"] or r["reserved"] or r["state"] in db.ACTIVE
-    ]
+        blocked = [
+            r["rid"]
+            for r in workflows
+            if r["unsettled"] or r["reserved"] or r["state"] in db.ACTIVE
+        ]
+        # A member of another project's active build must remain available.
+        blocked.extend(
+            r[0]
+            for r in journal.db.execute(
+                """
+            SELECT DISTINCT r.rid FROM runs r, json_each(r.scope,'$.context.members') AS m
+            WHERE r.project!=? AND json_extract(m.value,'$.project')=?
+            AND r.state IN ('queued','running','settling','paused')""",
+                (name, name),
+            )
+        )
     repo = policy["repo"]
     return {
         "project": name,

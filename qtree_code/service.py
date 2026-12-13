@@ -9,6 +9,10 @@ from . import flow, index, work
 
 def map_query(directory, project, rid, request):
     repo, conf = work.policy(project)
+    request = dict(request)
+    alias = request.pop("member", None)
+    if alias is not None and not rid:
+        raise ValueError("Choose a build before a repository")
     if rid:
         with Journal(directory) as j:
             row = j.run(rid)
@@ -20,7 +24,32 @@ def map_query(directory, project, rid, request):
         ):
             raise ValueError("Wrong map scope")
         result = (row["result"] or {}).get("value") or {}
-        if (
+        if ctx.get("assembly"):
+            alias = ctx["owner"] if alias is None else alias
+            if alias not in ctx["members"]:
+                raise ValueError("Unknown member")
+            member = ctx["members"][alias]
+            project = member["project"]
+            repo, conf = work.policy(project)
+            if digest(conf) != member["profile"]:
+                raise ValueError("Member profile changed")
+            rev = member["base"]
+            compare = None
+            if row["state"] == "completed" and result.get("status") == "verified":
+                compare = rev
+                rev = result["repositories"][alias]["commit"]
+            m = index.build(
+                project,
+                repo,
+                rev,
+                sorted(conf["read"]),
+                compare=compare,
+                history=False,
+                semantic=False,
+            )
+        elif alias is not None:
+            raise ValueError("Member selection requires a coordinated build")
+        elif (
             row["state"] == "completed"
             and isinstance(result, dict)
             and result.get("commit")

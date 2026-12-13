@@ -52,6 +52,8 @@ def register(project, config):
         [
             "fix",
             "diagnose",
+            "assembly",
+            "build_for",
             "build",
             "coverage",
             "external",
@@ -84,6 +86,10 @@ def register(project, config):
     paths = config["read"]
     if not paths:
         raise ValueError("Approve project paths")
+    if "assembly" in config or "build_for" in config:
+        from . import assembly
+
+        assembly.validate(project, config)
     if "diagnose" in config:
         from . import diagnose
 

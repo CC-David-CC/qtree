@@ -81,6 +81,8 @@ def brief(j, rid):
     if (r["scope"].get("context") or {}).get("code"):
         from qtree_code import flow, service
 
+        if r["state"] == "preview":
+            out["scope"] = r["scope"]
         out["code"] = flow.summary(j, r)
         out["confirmation"] = service.review_key(r, out["code"])
     if (r["scope"].get("context") or {}).get("harness"):

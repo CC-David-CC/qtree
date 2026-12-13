@@ -13,7 +13,7 @@ from qtree_harness.core import match, ref
 from qtree_harness.registry import keys
 from team_git import git
 
-from . import diagnose, index, packets, sandbox, work
+from . import assembly, diagnose, index, packets, sandbox, work
 
 VERSION = "code-1"
 KINDS = ("fix", "build", "research", "review")
@@ -109,6 +109,8 @@ def writer(ctx, i):
 
 
 def compile_flow(ctx):
+    if ctx.get("assembly"):
+        return assembly.compile_flow(ctx)
     count = ctx["count"]
     steps = []
     drafts = {}
@@ -231,6 +233,8 @@ def scope(project, request, directory):
     if len(brief) > 1800:
         raise ValueError("Narrow the request to 1,800 characters")
     repo, conf = work.policy(project)
+    if kind == "build" and "assembly" in conf:
+        return assembly.scope(project, conf, brief, request, VERSION, OPENAI)
     head = git(repo, "rev-parse", "HEAD")
 
     def pinned(key, default):
@@ -248,6 +252,7 @@ def scope(project, request, directory):
             or c["profile"] != digest(conf)
             or c["kind"] not in ("fix", "build")
             or result.get("status") != "verified"
+            or c.get("assembly")
             or git(repo, "rev-parse", "refs/heads/" + result["branch"])
             != result["commit"]
         ):
@@ -360,7 +365,7 @@ def live(ctx, ids=None):
     _, conf = work.policy(project)
     q = webos.launcher()
     pool = {w.id: w for w in webos.discover(q, include_readers=True)}
-    allowed = conf.get("workers") or list(pool)
+    allowed = ctx.get("allowed") or conf.get("workers") or list(pool)
     if ids is None:
         ids = [k for k in allowed if k in pool and pool[k].processor == "gpu"]
     if (
@@ -370,6 +375,8 @@ def live(ctx, ids=None):
         or not all(isinstance(k, str) and k in pool and k in allowed for k in ids)
     ):
         raise ValueError("Choose currently eligible WebOS groups")
+    if ctx.get("assembly") and any(pool[i].processor != "gpu" for i in ids):
+        raise ValueError("Coordinated builds use independent GPU writers")
     parents = {}
     for w in ids:
         if pool[w].processor != "cpu":
@@ -401,8 +408,8 @@ def pinned_map(ctx, repo, conf):
             ctx["base"],
             sorted(set(conf["read"] + ctx.get("inherited", []))),
             compare=ctx["compare"],
-            history=conf.get("history", True),
-            semantic=conf.get("semantic", True),
+            history=False if ctx.get("assembly") else conf.get("history", True),
+            semantic=False if ctx.get("assembly") else conf.get("semantic", True),
             coverage=ctx.get("measured", []),
             external=conf.get("external") if ctx["external"] else None,
             refresh=True,
@@ -413,6 +420,8 @@ def pinned_map(ctx, repo, conf):
 
 
 def context_files(ctx):
+    if ctx.get("assembly"):
+        assembly.current(ctx)
     repo, conf = work.policy(ctx["project"])
     if digest(conf) != ctx["profile"] or git(repo, "rev-parse", "HEAD") != ctx["head"]:
         raise ValueError("Project or profile changed")
@@ -426,6 +435,21 @@ def context_files(ctx):
 
 
 def config(ctx, backend=None, codex=None):
+    if ctx.get("assembly"):
+        if (
+            ctx.get("code") != VERSION
+            or ctx["assembly"] != assembly.VERSION
+            or ctx["application_revision"] != 3
+        ):
+            raise ValueError("Unsupported build revision")
+        build = assembly.Build(ctx)
+        workers, generate = backend or live(ctx, ctx["workers"])
+        if [w.id for w in workers] != ctx["workers"]:
+            raise ValueError("Worker scope changed")
+        return dict(
+            workers=[CONTROL, *workers],
+            actions=dict(build.actions(), generate=generate),
+        )
     if (
         ctx.get("code") != VERSION
         or ctx.get("application_revision") != 2
@@ -645,6 +669,13 @@ def summary(j, row):
             "per_request",
         )
     }
+    if ctx.get("assembly"):
+        data.update(
+            members=ctx["members"],
+            build_name=ctx["build_name"],
+            fixtures=ctx["fixtures"],
+            assignments={},
+        )
     data["investigate"] = ctx.get("investigate", False)
     data["parents"] = ctx.get("parents", {})
     data["result"] = (row.get("result") or {}).get("value")
@@ -661,12 +692,16 @@ def summary(j, row):
         if a["action"] == "diagnose" and isinstance(v, list):
             data["diagnosis"] = v[0]["diagnosis"]
         if (
-            ctx.get("investigate")
+            (ctx.get("investigate") or ctx.get("assembly"))
             and a["action"] == "evaluate"
             and v
-            and v.get("status") == "rejected"
+            and v.get("status") in ("rejected", "unresolved")
         ):
             data.setdefault("rejections", []).append(v.get("reason", "Edit rejected"))
+        if ctx.get("assembly") and a["action"] == "evaluate" and v:
+            data["assignments"][v["part"]] = dict(
+                status=v["status"], reason=v.get("reason")
+            )
         if a["action"] == "probe":
             data["probe"] = v
         if (
@@ -695,6 +730,11 @@ def replay(j, row):
     shared = [x for x in trace["attempts"] if x["action"] == "codex"]
     if len(shared) > 1:
         raise ValueError("Unexpected duplicate Codex request")
+    if ctx.get("assembly"):
+        assembly.replay(ctx, trace)
+        return dict(
+            result, new_cc=0, workflow="build", result=summary(j, row)["result"]
+        )
     if (
         ctx["kind"] == "build"
         and any(x["action"] == "probe" for x in trace["attempts"])

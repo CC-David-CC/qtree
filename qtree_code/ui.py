@@ -56,6 +56,8 @@ def describe(row, lines):
             "Workers " + ", ".join(v["workers"]),
         ]
     )
+    if v.get("members"):
+        return describe_build(row, v, lines)
     if row["state"] == "preview":
         lines.extend(
             [
@@ -171,6 +173,87 @@ def describe(row, lines):
     return "\n".join(lines)
 
 
+def describe_build(row, v, lines):
+    lines.append(
+        "Build " + v["build_name"] + " · local branches only · no merge or push"
+    )
+    if row["state"] == "preview":
+        lines.extend(
+            [
+                "One approval · at most two attempts per assignment",
+                f"Limit {v['per_request']:,} CC per call · maximum {row['scope']['costs']['upper_cc']:,} CC",
+                "Rates per 1,000 tokens " + canonical(row["scope"]["costs"]["rates"]),
+            ]
+        )
+    for alias, m in v["members"].items():
+        lines.append(alias + " · " + m["project"] + " · base " + m["base"])
+        if row["state"] == "preview":
+            lines.extend(
+                [
+                    "  Approved sources " + ", ".join(m["read"]),
+                    "  Regression checks " + canonical(m["checks"]),
+                ]
+            )
+            for path, sha in m["tests"].items():
+                lines.append("  Add registered test " + path + " · " + sha[:12])
+    for p in v["requirements"]:
+        label = p["id"] + " · " + p["repo"] + "/" + p["path"]
+        if p.get("create"):
+            label += " (new)"
+        if p.get("needs"):
+            label += " after " + ", ".join(p["needs"])
+        result = v["assignments"].get(p["id"], {})
+        lines.append(
+            label
+            + " · "
+            + result.get(
+                "status",
+                "pending"
+                if row["state"] not in ("failed", "cancelled")
+                else "not completed",
+            )
+        )
+        if row["state"] == "preview":
+            lines.extend(["  " + p["goal"], "  Checks " + canonical(p["checks"])])
+            if p.get("required"):
+                lines.append("  Required " + canonical(p["required"]))
+    if row["state"] == "preview":
+        lines.append("Combined checks " + canonical(v["checks"]))
+        if v["fixtures"]:
+            lines.append("Registered fixtures " + canonical(v["fixtures"]))
+    for reason in v.get("rejections", []):
+        lines.append("Rejected attempt · " + reason)
+    result = v["result"] or {}
+    if result.get("reason"):
+        lines.append(result["reason"])
+    if row["state"] == "completed" and result.get("status") == "verified":
+        lines.append("Decision · verified together")
+        for alias, repo in result["repositories"].items():
+            lines.extend(
+                [
+                    alias + " · " + repo["branch"],
+                    repo["commit"],
+                    "Changed " + ", ".join(repo["files"]),
+                ]
+            )
+            for check in repo["suite"]:
+                lines.append(
+                    "Passed "
+                    + (str(check["tests"]) + " tests" if check["tests"] else "check")
+                    + " · "
+                    + " ".join(check["command"])
+                )
+        lines.append("Evidence " + result["evidence"])
+    for check in result.get("suite", []):
+        lines.append(
+            ("Passed " if check["passed"] else "Failed ")
+            + str(check["tests"] or "registered")
+            + " checks · "
+            + " ".join(check["command"])
+        )
+    return "\n".join(lines)
+
+
 async def menu_for(a, project):
     from team import menu, option
     from team_workflows import ui_text
@@ -180,6 +263,7 @@ async def menu_for(a, project):
     op = a["op"]
     arg = a.get("args", "").strip()
     rid = a.get("run")
+    selector = {"member": a["member"]} if "member" in a else {}
     if op == "fanout":
         fields = arg.split(maxsplit=1)
         job = fields[0][2:]
@@ -234,7 +318,7 @@ async def menu_for(a, project):
             + start(project, rid)
         }
     if op == "team-code-map":
-        data = await service.query(project, "summary", rid=rid)
+        data = await service.query(project, "summary", rid=rid, **selector)
         items = [
             option(
                 "Open interactive viewer",
@@ -243,9 +327,18 @@ async def menu_for(a, project):
                 run=rid,
             )
         ]
+        if selector:
+            items = []
         for k, label in VIEWS.items():
             items.append(
-                option(label, "Inspect " + k, op="team-code-query", run=rid, kind=k)
+                option(
+                    label,
+                    "Inspect " + k,
+                    op="team-code-query",
+                    run=rid,
+                    kind=k,
+                    **selector,
+                )
             )
         return menu(
             "Explore code",
@@ -256,7 +349,9 @@ async def menu_for(a, project):
     if op == "team-code-query":
         kind = a["kind"]
         params = {k: a[k] for k in ("path", "line", "term", "offset") if k in a}
-        data = await service.query(project, kind, rid=rid, limit=20, **params)
+        data = await service.query(
+            project, kind, rid=rid, limit=20, **params, **selector
+        )
         items = []
         body = []
         for x in data["items"]:
@@ -273,6 +368,7 @@ async def menu_for(a, project):
                         + x.get("proof", ""),
                         op="team-code-query",
                         kind="source",
+                        **selector,
                         path=x["path"],
                         line=x.get("line", 1),
                         run=rid,
@@ -288,7 +384,9 @@ async def menu_for(a, project):
                     "More", "Next page", **{**a, "offset": params.get("offset", 0) + 20}
                 )
             )
-        items.append(option("Back to map", project, op="team-code-map", run=rid))
+        items.append(
+            option("Back to map", project, op="team-code-map", run=rid, **selector)
+        )
         return menu(
             "Code · " + kind,
             data["revision"][:12],
@@ -307,6 +405,17 @@ def completed(row):
     items = [
         option("Explore this revision", "Map and evidence", op="team-code-map", run=rid)
     ]
+    if row["code"].get("members"):
+        items = [
+            option(
+                "Explore " + alias,
+                m["project"],
+                op="team-code-map",
+                run=rid,
+                member=alias,
+            )
+            for alias, m in row["code"]["members"].items()
+        ]
     result = row["code"]["result"] or {}
     if isinstance(result, dict) and result.get("branch"):
         for job in ("review", "research", "build"):
