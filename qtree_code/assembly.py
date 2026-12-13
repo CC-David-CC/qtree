@@ -169,7 +169,14 @@ def scope(project, conf, brief, request, version, codex):
         raise ValueError(
             "A coordinated build runs the complete registered graph from pinned heads"
         )
-    a = conf["assembly"]
+    automatic = request.get("auto", False)
+    if automatic:
+        from . import planning
+
+        a = planning.contract(conf["automatic"])
+    else:
+        a = conf["assembly"]
+    parts = a.get("parts", [])
     members = {}
     rates = []
     ceilings = []
@@ -188,7 +195,7 @@ def scope(project, conf, brief, request, version, codex):
             c["read"] if member == project else c.get("build_for", {}).get(project, [])
         )
         tests = a.get("tests", {}).get(alias, {})
-        tasks = [p for p in a["parts"] if p["repo"] == alias]
+        tasks = [p for p in parts if p["repo"] == alias]
         create = [p["path"] for p in tasks if p.get("create")] + list(tests)
         if not {p["path"] for p in tasks}.union(tests) <= set(writable):
             raise ValueError("Assignment outside member grant: " + alias)
@@ -248,9 +255,9 @@ def scope(project, conf, brief, request, version, codex):
         compare=None,
         checks=a["checks"],
         fixtures={k: digest(v) for k, v in a.get("fixtures", {}).items()},
-        count=len(a["parts"]),
-        requirements=a["parts"],
-        paths=[p["repo"] + "/" + p["path"] for p in a["parts"]],
+        count=len(parts),
+        requirements=parts,
+        paths=[p["repo"] + "/" + p["path"] for p in parts],
         read=[k + "/" + p for k, r in members.items() for p in r["read"]],
         external=False,
         openai=False,
@@ -259,6 +266,8 @@ def scope(project, conf, brief, request, version, codex):
         per_request=min(budget, *rates),
         limit=1 if request.get("serial") else 4,
     )
+    if automatic:
+        planning.authorize(ctx, a)
     current(ctx)
     return ctx
 
@@ -381,7 +390,9 @@ class Build:
         self.config = {
             k: work.policy(v["project"])[1] for k, v in ctx["members"].items()
         }
-        self.rule = self.config[ctx["owner"]]["assembly"]
+        self.rule = self.config[ctx["owner"]][
+            "automatic" if ctx.get("auto") else "assembly"
+        ]
         self.tests = self.rule.get("tests", {})
         self.files = {
             k: snapshot(self.repos[k], row["base"], self.config[k])

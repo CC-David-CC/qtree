@@ -27,6 +27,15 @@ def verify(rid):
     replay = api.dispatch("replay", rid=rid)
     if replay["new_cc"] or not replay["settled"]:
         raise ValueError("Unsettled run")
+    if ctx.get("auto") and trace["state"] == "completed":
+        from qtree_code.planning import effective
+
+        (sealed,) = [
+            a["result"]["value"]
+            for a in trace["attempts"]
+            if a["action"] == "seal" and a["result"]["success"]
+        ]
+        ctx = effective(ctx, sealed)
     repos = assembly.current(ctx)
     calls = [a for a in trace["attempts"] if a["action"] == "generate"]
     started = next(e["at"] for e in trace["events"] if e["event"] == "approve")
@@ -56,7 +65,9 @@ def verify(rid):
     selected = {}
     regressions = 0
     assignments = 0
-    fixtures = work.policy(ctx["project"])[1]["assembly"].get("fixtures", {})
+    fixtures = work.policy(ctx["project"])[1][
+        "automatic" if ctx.get("auto") else "assembly"
+    ].get("fixtures", {})
     if {k: digest(s) for k, s in fixtures.items()} != ctx["fixtures"]:
         raise ValueError("Integration fixture changed")
     for alias, repo in repos.items():

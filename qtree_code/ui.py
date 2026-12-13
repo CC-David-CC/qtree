@@ -28,6 +28,11 @@ def options():
 
     return [
         option("Explore code", "Tree, symbols and evidence", op="team-code-map"),
+        option(
+            "Plan and build",
+            "Automatic file selection on enabled projects",
+            draft="/fanout --build --auto ",
+        ),
         *[
             option(
                 label,
@@ -187,6 +192,55 @@ def describe_build(row, v, lines):
                 "Rates per 1,000 tokens " + canonical(row["scope"]["costs"]["rates"]),
             ]
         )
+    if v.get("auto"):
+        lines += [
+            "Automatic planning · " + v["strategy"] + " · up to 16 files",
+            "Up to two planners with two read batches each. Planning and writing share this budget.",
+        ]
+        for k, g in v["grants"].items():
+            lines.append(k + " · writable " + ", ".join(g["write"]))
+            if g.get("create"):
+                lines.append("New files directly inside " + ", ".join(g["create"]))
+        for o in v["outcomes"]:
+            lines.append(o["id"] + " · " + o["description"])
+            if row["state"] == "preview":
+                lines.append("  Checks " + canonical(o["checks"]))
+                if o.get("target"):
+                    lines.append(
+                        "  "
+                        + o["target"]
+                        + " · "
+                        + (
+                            canonical(o["examples"])
+                            if o.get("examples")
+                            else "confirm examples before writing"
+                        )
+                    )
+        lines.extend(v.get("explanations", []))
+        if row.get("reason") == "signal:planChoice":
+            for label, plan in zip(("A", "B"), v["options"], strict=True):
+                lines.append("Plan " + label + " · " + plan["digest"][:12])
+                for p in plan["parts"]:
+                    lines.append(
+                        "  "
+                        + p["id"]
+                        + " · "
+                        + p["repo"]
+                        + "/"
+                        + p["path"]
+                        + " · "
+                        + p["goal"]
+                        + " · after "
+                        + canonical(p["needs"])
+                    )
+                    if p.get("rationale"):
+                        lines.append("  Planner suggestion · " + p["rationale"])
+                if plan["examples"]:
+                    lines.append(canonical(plan["examples"]))
+        if v.get("plan"):
+            lines.append("Plan " + v["plan"])
+        if v.get("examples"):
+            lines.append("Proposed examples " + canonical(v["examples"]))
     for alias, m in v["members"].items():
         lines.append(alias + " · " + m["project"] + " · base " + m["base"])
         if row["state"] == "preview":
@@ -197,9 +251,25 @@ def describe_build(row, v, lines):
                 ]
             )
             for path, sha in m["tests"].items():
-                lines.append("  Add registered test " + path + " · " + sha[:12])
+                if v.get("auto") and any(
+                    path == f"test_qtree_examples_{i}.py"
+                    and o.get("target")
+                    and not o.get("examples")
+                    for i, o in enumerate(v["outcomes"])
+                ):
+                    lines.append("  Reserve " + path + " pending example confirmation")
+                else:
+                    lines.append("  Add registered test " + path + " · " + sha[:12])
     for p in v["requirements"]:
         label = p["id"] + " · " + p["repo"] + "/" + p["path"]
+        if "citation" in p:
+            c = p["citation"]
+            lines.append(
+                "Evidence · " + c["path"] + ":" + str(c["line"]) + " " + c["quote"]
+            )
+            lines.append("Covers " + ", ".join(p["covers"]) + " · " + p["goal"])
+            if p.get("rationale"):
+                lines.append("Planner suggestion · " + p["rationale"])
         if p.get("create"):
             label += " (new)"
         if p.get("needs"):
@@ -267,6 +337,7 @@ def describe_build(row, v, lines):
 async def menu_for(a, project):
     from team import menu, option
     from team_workflows import ui_text
+
     from .run_card import card
 
     if a["op"] == "team-code-latest":
@@ -291,6 +362,9 @@ async def menu_for(a, project):
             raise ValueError("Add a description after --" + job)
         text = fields[1]
         params = {}
+        if job == "build" and text.startswith("--auto "):
+            params["auto"] = True
+            text = text[7:]
         if text.startswith("--from "):
             fields = text.split(maxsplit=2)
             if len(fields) != 3:
@@ -460,4 +534,5 @@ def completed(row):
             )
     items.append(option("Workflow history", "All project jobs", op="team-code-history"))
     from .run_card import card
+
     return menu("Project result", rid, items, body=ui_text(row), evidence=card(row))

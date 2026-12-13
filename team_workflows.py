@@ -613,6 +613,12 @@ async def ui(a, project):
             )
             for label, choice in (("Approve", True), ("Decline", False))
         ]
+        if row["reason"] == "signal:planChoice":
+            buttons[0]["label"] = "Use plan A"
+            buttons[1]["label"] = "Use plan B"
+            buttons.append(
+                option("Cancel", "Leave both plans unexecuted", op="cancel", args=rid)
+            )
         return menu("Review decision", rid, buttons, body=text)
     if not row["parent"] and op == "result" and row["state"] in (*db.ACTIVE, "paused"):
         paused = row["state"] == "paused"

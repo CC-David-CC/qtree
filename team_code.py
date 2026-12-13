@@ -34,6 +34,8 @@ def main():
         q.add_argument("--compare-run")
         q.add_argument("--part")
         q.add_argument("--workers", nargs="+")
+        if name == "build":
+            q.add_argument("--auto", action="store_true", default=None)
         q.add_argument("--serial", action="store_true")
         q.add_argument("--max-cc", type=int)
         q.add_argument("--external", action="store_true")
@@ -56,7 +58,7 @@ def main():
             q.add_argument("proof")
         if name == "confirm":
             q.add_argument("key")
-            q.add_argument("decision", choices=("yes", "no"))
+            q.add_argument("decision", choices=("yes", "no", "A", "B"))
         if name == "audit":
             q.add_argument("--live", action="store_true")
     args = {k: v for k, v in vars(p.parse_args()).items() if v is not None}
@@ -80,7 +82,12 @@ def main():
         return asyncio.run(service.preview(project, op, **args))
     if op == "confirm":
         op = "signal"
-        args["value"] = args.pop("decision") == "yes"
+        decision = args.pop("decision")
+        if (decision in ("A", "B")) != (args["key"] == "planChoice"):
+            raise ValueError(
+                "Use A or B for planChoice, yes or no for other confirmations"
+            )
+        args["value"] = decision in ("yes", "A")
     return asyncio.run(service.request(project, op, **args))
 
 

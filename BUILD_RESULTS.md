@@ -11,6 +11,16 @@ accounting, integration and recovery. Automatic decomposition remains
 open. No OpenAI fallback, CPU prefill, checkpoint copy, merge, push or
 installation of the proposed features was part of these runs.
 
+## After review
+
+Both selected results were approved and reverified. The signed increment,
+CLI and guide now have a separate local main in Number Lab. The original
+repair exercises remain intact. The selected project link and verification
+card shipped in qtree and Qcodex. The compact line counted 62 tests on
+the paired result. Its ten assignment checks were visible only in the full
+report. The [automatic planning pilot](PLANNING_RESULTS.md) uses these
+promoted versions as starting points and tests a more complete count.
+
 ## What the two selected live results prove
 
 | Trial | Existing tests | Assignment tests | Joint tests | Total | CC | Seconds |

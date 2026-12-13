@@ -53,6 +53,8 @@ def register(project, config):
             "fix",
             "diagnose",
             "assembly",
+            "automatic",
+            "auto_for",
             "build_for",
             "build",
             "coverage",
@@ -86,7 +88,11 @@ def register(project, config):
     paths = config["read"]
     if not paths:
         raise ValueError("Approve project paths")
-    if "assembly" in config or "build_for" in config:
+    if "automatic" in config or "auto_for" in config:
+        from . import planning
+
+        planning.validate(project, config)
+    if {"assembly", "build_for", "automatic", "auto_for"}.intersection(config):
         from . import assembly
 
         assembly.validate(project, config)

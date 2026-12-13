@@ -20,6 +20,13 @@ job from that commit.
 
 [Project workflows and code maps](CODE_WORKFLOWS.md) · [Pilot results](CODE_RESULTS.md) · [Complaint-to-branch trial and eight-level scorecard](REPAIR_RESULTS.md)
 
+On enabled projects, choose **Plan and build** or use
+`/fanout --build --auto`. Describe the change and approve the scope
+and cost once. The controller selects assignments, pauses for unresolved
+choices and returns tested local branches. See the
+[planning guide](CODE_WORKFLOWS.md#let-qtree-plan-a-feature) and
+[automatic build trials](PLANNING_RESULTS.md).
+
 For an assigned feature, one approval can cover several files and related
 repositories. The home tests the selected commits together and returns one
 reviewable result with a local branch in each repository. See the

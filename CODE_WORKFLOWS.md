@@ -323,6 +323,149 @@ registration. On each client run `qtree project link health-lab HOME_HOST`.
 The general project link uses the README. The separate code profile
 defines the approved read and edit paths.
 
+## Let qtree plan a feature
+
+On a project with an automatic profile, select **Plan and build** under
+`/team` or use `/fanout --build --auto`. Give the behavior you want.
+The project owner has already registered the scope and independent
+checks. The planner chooses files, groups the outcomes into assignments
+and proposes ordering. qtree validates those choices and runs the tests.
+
+```text
+/project number-auto-lab
+/fanout --build --auto Add an option to generate numbers in reverse order in the library, CLI and guide. Preserve existing behavior.
+```
+
+```text
+/project qtree-auto-lab
+/fanout --build --auto Show the complete number of passing tests in Qcodex results, including individual assignment checks. Exclude all negative numbers and booleans in every category, including old suites. Adding a passed check with a count of -3 must leave every displayed count unchanged.
+```
+
+Review the preview. It pins the request, member projects, commits,
+readable files, writable files, creation directories, regression and
+acceptance commands, integration fixtures, approved GPU groups, rates
+and shared CC limit. Generating the preview spends no inference credits.
+Approve once to investigate, plan, build, test and create review branches
+under the same run ID. You can disconnect while the home works.
+
+- If two eligible plans disagree on targets, coverage, effective order or
+  expected results, `/result RUN_ID` shows both. Pick **Use plan A**,
+  **Use plan B** or **Cancel**. Neither plan writes before the choice.
+- For an example target with no registered expected result, review
+  the proposed input and output data. Approve to freeze the examples
+  or decline to stop. A plan choice and an example confirmation can
+  be separate decisions. Both are bound to the displayed content.
+- A verified result includes cited lines, selected files, assignments,
+  ordering, test reports and one local `task/RUN_ID/tested` branch per
+  member. Use **Explore** and **Git changes** to inspect them. The
+  project home leaves each main checkout unchanged. Merging, publishing
+  and installing are separate operations.
+- An unresolved result can still contain useful evidence. Read the
+  rejection and check the criteria before trying another preview. A new
+  run has a new budget. A replay uses only journal data.
+
+For one worker at a time, put `--serial` immediately after `--auto`.
+To keep every call on one group, also name just that group in the CLI.
+
+```bash
+qtree code --project number-auto-lab build --auto \
+  'Add an option to generate numbers in reverse order in the library, CLI and guide. Preserve existing behavior.' \
+  --serial --workers qwen4-llm-60-gpu --max-cc 150000
+qtree code --project number-auto-lab approve RUN_ID PROOF
+qtree code --project number-auto-lab status RUN_ID
+qtree code --project number-auto-lab replay RUN_ID
+```
+
+When paused, use the current status field `confirmation` for the
+specific signal. For example, these commands select B or confirm
+examples if the corresponding question is pending.
+
+```bash
+qtree code --project PROJECT confirm RUN_ID CONFIRMATION planChoice B
+qtree code --project PROJECT confirm RUN_ID CONFIRMATION examplesApproval yes
+```
+
+Applications can call `await qtree_code.service.preview(project, "build",
+brief, auto=True)`, `await service.approve(row)` and `await
+service.request(project, "status", rid=row["rid"])`. Pass the current
+paused row to `await service.confirm(row, value)`. For `planChoice`,
+`True` selects A and `False` selects B. To decline both, send `cancel`.
+For `examplesApproval`, `False` declines the examples.
+
+### Register a behavior contract
+
+Use [Number Lab](benchmarks/phase15/numbers.py) for a single repository
+or [the paired pilot](benchmarks/phase15/projects.py) for member
+permissions. Register profiles locally on the project home with
+`qtree code --project PROJECT register PROFILE.json`.
+
+1. Give each member a `read` list, separate `test_files` dependencies,
+   nonempty regression `checks`, workers and spending limits. Put the
+   owner in each member's `auto_for` map, including the owner's own
+   profile. Each `write` list grants existing source and documentation
+   files from `read`. A `create` list optionally names directories for
+   new immediate children. At least one existing source is needed as
+   evidence per member. Test, credential and deployment paths have
+   additional restrictions. Use narrow grants.
+2. Give the owner one `automatic` contract. Its `members` map binds
+   aliases to projects. All `terms` must occur in the request, ignoring
+   case. This is a routing check. Read the displayed outcomes before
+   approving. Each `outcomes` entry needs an ID, member alias, description
+   and fixed checks or a Python `target` with optional data `examples`.
+   Provide joint `checks` and optional `fixtures` under `acceptance/`.
+3. Reserve exact new test names in the member's `read` list and, for
+   non-owner members, grant those names via `build_for`. The controller
+   supplies `tests` or generates `test_qtree_examples_I.py` for the
+   zero-based outcome index I. Test sources stay outside the planner
+   and writer prompts. Choose checks that cover regressions and joint
+   behavior. The controller cannot verify requirements beyond those
+   checks.
+
+### What the controller decides
+
+The controller runs the baseline first and builds a reproducible catalog
+from approved source at pinned revisions. It ranks lines using request
+and outcome words, records symbols and shows inferred relationships.
+The catalog holds at most twelve files per member and twenty-four overall.
+A citation locates the source the controller selected for that ID.
+Review the actual diff to assess the implementation.
+
+With a single eligible source, no creation grant and known tests, the
+controller can compile the assignment directly. For a wider single
+repository it asks a planner and consults a second if the first proposal
+is invalid. A paired build uses two independent proposals. Each planner
+gets at most two follow-up batches of three bounded excerpts. One valid
+proposal can proceed even when the other is invalid. The result lists
+the decisions and rejections.
+
+Every outcome must be covered exactly once within its repository.
+qtree checks file IDs and grants, adds inferred import and call ordering
+and schedules documentation after selected code in its repository.
+Missing prerequisites, cycles and misplaced outcomes invalidate a plan.
+Equivalent dependency closures agree. A planner suggestion remains
+visible in the report. Version 2 gives writers the registered behavior,
+source and accepted prerequisite changes directly.
+
+The controller seals one plan and dispatches eligible assignments in
+waves. It allows up to sixteen outcomes, sixteen assignments and two
+writer attempts per assignment, subject to the approved total. The
+workflow has a maximum of six planning calls and 32 writing calls.
+Known failures can use a second writer. An uncertain charge requires
+reconciliation. The controller uses the same isolated checkout,
+sandbox, integration, local branch delivery and recovery checks as
+assigned builds. These trials used WebOS GPU workers. They did not
+authorize CPU preparation, external sources or an OpenAI fallback.
+
+Keep `--auto` opt-in. Removing the project's automatic grant disables
+new automatic previews. Finish or cancel active runs before changing
+profiles. Preserve the registered files, revisions, profile and journal
+to recheck commits. Version 1 journals remain replayable. New previews
+use version 2. For release rollback use the previous installed qtree
+release on each participating host after work drains and restart the
+user service. Keep a version 2 copy available for replay.
+
+[Results, limits and reproduction](PLANNING_RESULTS.md)
+
 ## Build an assigned feature across files or repositories
 
 Select a project with a registered `assembly` profile. One approved

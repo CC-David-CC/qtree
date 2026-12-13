@@ -33,16 +33,18 @@ def map_query(directory, project, rid, request):
             repo, conf = work.policy(project)
             if digest(conf) != member["profile"]:
                 raise ValueError("Member profile changed")
+            paths = set(conf["read"])
             rev = member["base"]
             compare = None
             if row["state"] == "completed" and result.get("status") == "verified":
                 compare = rev
                 rev = result["repositories"][alias]["commit"]
+                paths.update(result["repositories"][alias]["files"])
             m = index.build(
                 project,
                 repo,
                 rev,
-                sorted(conf["read"]),
+                sorted(paths),
                 compare=compare,
                 history=False,
                 semantic=False,
@@ -108,7 +110,11 @@ def map_query(directory, project, rid, request):
 
 
 def review_key(row, summary):
-    if row["reason"] == "signal:examplesApproval":
+    if row["reason"] == "signal:planChoice" and summary.get("auto"):
+        data = summary["options"]
+    elif row["reason"] == "signal:examplesApproval" and summary.get("auto"):
+        data = [summary["plan"], summary["examples"]]
+    elif row["reason"] == "signal:examplesApproval":
         data = summary["requirements"]
     elif row["reason"] == "signal:openaiApproval":
         data = summary["sharing"]

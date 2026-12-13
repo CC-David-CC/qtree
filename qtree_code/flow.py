@@ -109,6 +109,10 @@ def writer(ctx, i):
 
 
 def compile_flow(ctx):
+    if ctx.get("auto"):
+        from .automatic import compile_flow as compile_auto
+
+        return compile_auto(ctx)
     if ctx.get("assembly"):
         return assembly.compile_flow(ctx)
     count = ctx["count"]
@@ -217,12 +221,21 @@ def scope(project, request, directory):
     keys(
         request,
         ["kind", "brief"],
-        ["base_run", "compare_run", "part", "workers", "serial", "max_cc", "external"],
+        [
+            "base_run",
+            "compare_run",
+            "part",
+            "workers",
+            "serial",
+            "max_cc",
+            "external",
+            "auto",
+        ],
     )
     kind = request["kind"]
     if kind not in KINDS or not project:
         raise ValueError("Choose project and workflow")
-    for key in ("serial", "external"):
+    for key in ("serial", "external", "auto"):
         if key in request and type(request[key]) != bool:
             raise ValueError("Use Boolean workflow options")
     if request.get("part") and kind in packets.READ_ROLES:
@@ -233,6 +246,10 @@ def scope(project, request, directory):
     if len(brief) > 1800:
         raise ValueError("Narrow the request to 1,800 characters")
     repo, conf = work.policy(project)
+    if request.get("auto"):
+        if kind != "build" or "automatic" not in conf:
+            raise ValueError("Choose a project with an automatic build profile")
+        return assembly.scope(project, conf, brief, request, VERSION, OPENAI)
     if kind == "build" and "assembly" in conf:
         return assembly.scope(project, conf, brief, request, VERSION, OPENAI)
     head = git(repo, "rev-parse", "HEAD")
@@ -442,7 +459,15 @@ def config(ctx, backend=None, codex=None):
             or ctx["application_revision"] != 3
         ):
             raise ValueError("Unsupported build revision")
-        build = assembly.Build(ctx)
+        if ctx.get("auto"):
+            from . import planning
+            from .automatic import Automatic
+
+            if ctx["auto"] != planning.VERSION:
+                raise ValueError("Unsupported planning revision")
+            build = Automatic(ctx)
+        else:
+            build = assembly.Build(ctx)
         workers, generate = backend or live(ctx, ctx["workers"])
         if [w.id for w in workers] != ctx["workers"]:
             raise ValueError("Worker scope changed")
@@ -677,15 +702,32 @@ def summary(j, row):
             fixtures=ctx["fixtures"],
             assignments={},
         )
+    if ctx.get("auto"):
+        data.update(
+            auto=ctx["auto"],
+            outcomes=ctx["outcomes"],
+            strategy=ctx["strategy"],
+            grants=ctx["grants"],
+        )
     data["investigate"] = ctx.get("investigate", False)
     data["parents"] = ctx.get("parents", {})
     data["result"] = (row.get("result") or {}).get("value")
+    if ctx.get("assembly") and not isinstance(data["result"], dict):
+        data["result"] = None
     for a in j.db.execute(
         "SELECT action,path,result FROM attempts WHERE rid=? ORDER BY start",
         (row["rid"],),
     ):
         data["stage"] = a["action"]
         v = (json.loads(a["result"]) if a["result"] else {}).get("value")
+        if ctx.get("auto") and isinstance(v, dict):
+            if a["action"] == "decide" and v.get("options"):
+                data["options"] = v["options"]
+                data["explanations"] = v["explanations"]
+            if a["action"] in ("select_plan", "seal") and v.get("parts"):
+                data["requirements"] = v["parts"]
+                data["plan"] = v["digest"]
+                data["examples"] = v.get("examples", {})
         if a["action"] == "requirements" and v:
             data["requirements"] = [
                 {k: z for k, z in p.items() if k != "fixture"} for p in v
@@ -732,7 +774,12 @@ def replay(j, row):
     if len(shared) > 1:
         raise ValueError("Unexpected duplicate Codex request")
     if ctx.get("assembly"):
-        assembly.replay(ctx, trace)
+        if ctx.get("auto"):
+            from .automatic import replay as replay_auto
+
+            replay_auto(ctx, trace, j)
+        else:
+            assembly.replay(ctx, trace)
         return dict(
             result, new_cc=0, workflow="build", result=summary(j, row)["result"]
         )
