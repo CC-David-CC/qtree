@@ -11,6 +11,15 @@ the sidebar, then **Jobs** or **New job**. The project home owns the
 workflow even when the browser closes. The local browser service stops
 on Ctrl+C or after eight hours. Use `--hours 24` for a longer session.
 
+For a local project, the operator's **Source** view shows the checkout
+folder and the path of the selected file. It reads the saved Git revision.
+Unsaved edits and uncommitted changes can differ from that view.
+**View source** inside a job shows the job revision, which may exist only
+in Git. Agent sessions and linked projects omit local paths.
+
+If the terminal stops, a Chromium window can still show the last page.
+Open a fresh Desk window and check **Jobs** before submitting again.
+
 ## Which interface does what?
 
 | Interface | What you control |

@@ -120,16 +120,33 @@ let computeError = "",
   info = null,
   filter = "";
 const human = () => !state.agent;
+const disconnected = new Error(
+  "This window lost contact with Desk. Start Desk again and use the new window. Keep the launch terminal open. Check Jobs before submitting again.",
+);
 async function api(op, extra = {}) {
-  const resp = await fetch("/api", {
+  const options = {
     method: "POST",
     headers: {
       Authorization: "Bearer " + token,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ op, ...(project ? { project } : {}), ...extra }),
-  });
-  const data = await resp.json();
+  };
+  let resp, data;
+  try {
+    resp = await fetch("/api", options);
+    data = await resp.json();
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    $("connection").textContent = disconnected.message;
+    $("connection").hidden = false;
+    $("stamp").textContent = "Disconnected";
+    throw disconnected;
+  }
+  if (!$("connection").hidden) {
+    $("connection").hidden = true;
+    stamp();
+  }
   if (!resp.ok) throw new Error(data.error || "Request failed");
   return data;
 }
@@ -144,6 +161,8 @@ function error(e) {
   if ($("modal").open) {
     $("issue").textContent = msg;
     $("issue").scrollIntoView({ block: "nearest" });
+  } else if (e === disconnected) {
+    $("connection").scrollIntoView({ block: "nearest" });
   } else toast(msg);
 }
 function dialog(title, body, actions, fn = null) {
@@ -161,6 +180,7 @@ function closeModal() {
   formHandler = null;
 }
 function stamp() {
+  if (!$("connection").hidden) return;
   $("stamp").innerHTML =
     `<i class="dot ${live ? "live" : ""}"></i>${live ? "Updated " + clock(Date.now() / 1000) : "Updates paused"}`;
 }
@@ -761,6 +781,9 @@ async function source(kind = "files", path = "", term = "", line = 1) {
   });
   if (id !== generation) return;
   const actions = sourceRid ? btn("Back to job", "job", sourceRid) : "";
+  const location = m.checkout
+    ? `<div>On this computer · <code class="mono">${esc(m.checkout + (kind === "source" ? "/" + path : ""))}</code></div>`
+    : "";
   const rows = m.items;
   const body = !rows.length
     ? empty("No results", "Try a different search or view.", "code")
@@ -774,7 +797,7 @@ async function source(kind = "files", path = "", term = "", line = 1) {
           .join("");
   $("panel").innerHTML =
     `<section class="card">${head(esc(path || "Registered sources"), "Revision " + esc(m.revision.slice(0, 12)), actions)}
- <div class="padded stack"><form id="query" class="line"><input aria-label="Search approved files" id="term" required placeholder="Find text in approved files" value="${esc(term)}"><button type="submit">Search</button></form>
+ <div class="padded stack">${location}<form id="query" class="line"><input aria-label="Search approved files" id="term" required placeholder="Find text in approved files" value="${esc(term)}"><button type="submit">Search</button></form>
  <div class="wrap">${["files", "symbols", "changes", "tests", "coverage"].map((k) => btn(k[0].toUpperCase() + k.slice(1), "query", k, k === kind ? "selected" : "")).join("")}</div>
  ${body}${kind === "source" ? `<div class="row">${btn("Previous", "lines", Math.max(line - 80, 1) + "/" + path, "", "", line === 1)}${btn("Next", "lines", line + 80 + "/" + path, "", "", rows.length < 80)}</div>` : ""}</div></section>`;
   $("query").onsubmit = (e) => {
@@ -881,9 +904,9 @@ async function refresh(manual = true) {
     if (here !== generation) return;
     $("panel").innerHTML =
       '<div class="card">' +
-      empty("View unavailable", e.message, "info") +
+      empty("View unavailable", e === disconnected ? "" : e.message, "info") +
       "</div>";
-    $("stamp").textContent = "Refresh failed";
+    if ($("connection").hidden) $("stamp").textContent = "Refresh failed";
   }
 }
 function projectChange(p) {
@@ -1185,6 +1208,6 @@ init().catch((e) => {
   $("stamp").textContent = "Disconnected";
   $("panel").innerHTML =
     '<div class="card">' +
-    empty("Could not open Desk", e.message, "info") +
+    empty("Could not open Desk", e === disconnected ? "" : e.message, "info") +
     "</div>";
 });

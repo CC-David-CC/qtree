@@ -19,6 +19,25 @@ from team_git import git
 
 
 class Browser(unittest.TestCase):
+    def test_only_local_operator_sees_folder_for_project_source(self):
+        query = dict(op="map", project="lab", params=dict(kind="files"))
+        source = dict(revision="abc", items=[])
+        with (
+            patch.object(team, "projects", return_value={"lab": db.HOME}),
+            patch.object(desk.service, "request", return_value=source),
+            patch.object(db, "get", return_value={"repo": "/work/lab"}) as local,
+        ):
+            self.assertEqual(
+                asyncio.run(desk.request(query, agent=False))["checkout"], "/work/lab"
+            )
+            local.assert_called_once_with("project", "lab")
+            self.assertNotIn("checkout", source)
+            self.assertNotIn("checkout", asyncio.run(desk.request(query, agent=True)))
+            result = asyncio.run(desk.request(dict(query, rid="job"), agent=False))
+            self.assertNotIn("checkout", result)
+            local.return_value = None
+            self.assertNotIn("checkout", asyncio.run(desk.request(query, agent=False)))
+
     def test_dual_role_uses_enrolled_metrics_once(self):
         import fleet_config
 

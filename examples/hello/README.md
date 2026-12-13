@@ -44,6 +44,8 @@ in this new repository only.
 
 The left sidebar should say **hello** under **Selected project**.
 Choose **Source** and click **hello.py**.
+Click the file name to read the program. **Details** shows information
+about the file, such as its length and fingerprint.
 
 ~~~python
 print("Helo")
@@ -56,6 +58,32 @@ This is your **project**. It contains the program and a second file,
 **check_hello.py**, that checks the printed word. The project **home**
 is the computer that keeps these files and the job records. In the
 single-computer setup the home is your own machine.
+
+### Find the same file without Desk
+
+On the project home, open a second terminal. For the single-computer
+practice launcher, type these commands one at a time.
+
+~~~sh
+cd ~/Projects/qtree-lessons/practice/hello
+pwd
+ls
+cat hello.py
+python3 hello.py
+~~~
+
+For an existing **registered** Hello lesson, use
+`cd ~/Projects/qtree-lessons/hello` for the first line. If your home is
+another computer, these files live there. The local operator's **Source**
+view shows the actual path next to **On this computer**.
+
+`pwd` prints the folder you are in. `ls` lists its files. `cat` reads
+the code. Python runs it and prints **Helo**. That's the entire program.
+Leave the spelling as it is for your first job.
+
+If a click says **Disconnected** or **Failed to fetch**, start Desk the
+same way you opened it the first time. Use the new window and keep the
+terminal running. Check **Jobs** before submitting anything again.
 
 ## 2. Understand where a thread fits
 
@@ -144,3 +172,8 @@ was. Selecting a project does not copy the home files into a chat.
 See the [Desk guide](../../DESK.md) for other project types, permissions
 and workspaces. The [regression test](../../test_hello_lesson.py) runs
 this repair using temporary files and verifies both versions.
+With Chromium and Node's `playwright-core` available, run
+`node examples/hello/desk-smoke.cjs` from the repository root. This
+browser test uses a temporary home, compares both versions and checks
+the warning after the launcher stops. Set `CHROMIUM` to the browser
+executable if needed.

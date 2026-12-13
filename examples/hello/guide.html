@@ -1074,6 +1074,10 @@
               "<p>You can practice here first. On a computer where <strong>hello</strong> is registered, open a terminal and type</p><pre>qtree desk --project hello</pre><p>Press Enter. A separate Desk window opens in Source. Leave the terminal open.</p><p>" +
                 help("real", "First time on a new computer?") +
                 "</p>",
+            ) +
+            more(
+              "Where is hello.py on disk?",
+              "<p>In Desk, <strong>Home</strong> names the computer that keeps the files. On that computer, open a second terminal. For the registered lesson, run each line in order.</p><pre>cd ~/Projects/qtree-lessons/hello\nls\ncat hello.py\npython3 hello.py</pre><p>If you used the standalone practice launcher, use <code>cd ~/Projects/qtree-lessons/practice/hello</code> as your first line. The program prints <strong>Helo</strong>. Keep the missing letter for the lesson.</p>",
             ),
         );
         const rail = ["Fleet", "Jobs", "Placement", "Source"]

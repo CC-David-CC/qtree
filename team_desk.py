@@ -146,7 +146,11 @@ def main(argv=None):
             stderr=-3,
             start_new_session=True,
         )
-        print("Qtree Desk is running on this machine. Close with Ctrl+C.", flush=True)
+        print(
+            "Qtree Desk is running on this machine. Keep this terminal open. "
+            "Ctrl+C disconnects this Desk window.",
+            flush=True,
+        )
     http.timeout = 2
     end = time.monotonic() + 3600 * a.hours
     try:

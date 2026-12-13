@@ -257,9 +257,16 @@ async def request(data, *, agent):
             "coverage",
         ):
             raise ValueError("Unsupported source request")
-        return await service.request(
+        result = await service.request(
             project, "code-map", rid=data.get("rid"), params=params
         )
+        # Job revisions may only exist in Git. Keep machine paths out of
+        # agent responses, shared code maps and remote project views.
+        if not agent and not data.get("rid"):
+            local = db.get("project", project)
+            if local:
+                return dict(result, checkout=local["repo"])
+        return result
     if op == "preview":
         keys(
             params,

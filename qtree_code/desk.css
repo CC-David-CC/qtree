@@ -302,7 +302,8 @@ main {
   justify-content: space-between;
   gap: 12px;
 }
-.heading {
+.heading,
+#connection {
   margin-bottom: 25px;
 }
 .heading p {
