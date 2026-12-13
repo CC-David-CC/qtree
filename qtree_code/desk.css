@@ -971,6 +971,68 @@ summary {
 #new {
   white-space: nowrap;
 }
+#starter {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  background: #fff;
+  padding: 18px 22px;
+  border: 1px solid #b6d9d0;
+  border-left: 4px solid #148361;
+  border-radius: 13px;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+#starter .grow {
+  min-width: min(260px, 100%);
+  flex: 1;
+}
+#starter p {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #455963;
+}
+#starter code {
+  white-space: pre-wrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+#starter button {
+  max-width: 100%;
+  white-space: normal;
+}
+#starter.switcher {
+  border: 1px solid var(--line);
+  padding: 12px 20px;
+}
+#starter .primary {
+  background: #0e7057;
+  border-color: #0e7057;
+}
+#starter .primary:hover {
+  background: #075542;
+}
+.heading h1,
+.heading .eyebrow,
+.sectionhead h2 {
+  overflow-wrap: anywhere;
+}
+.heading > div,
+.sectionhead > div {
+  min-width: 0;
+}
+.tablewrap .jobtitle,
+.tablewrap button {
+  word-break: normal;
+}
+.tablewrap td:last-child button {
+  white-space: nowrap;
+}
+#starter + #panel .sourcerow button {
+  overflow-wrap: anywhere;
+}
 .warntext {
   color: #ad4b23;
 }

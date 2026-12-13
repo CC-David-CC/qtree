@@ -162,7 +162,7 @@ def restore(name, directory, repo, expected):
             or db.digest(r["spec"]) != r["proof"]
         ):
             raise ValueError("Invalid or unsettled historical run")
-    repo.mkdir(mode=0o700)
+    repo.mkdir(mode=0o700, parents=True)
     fmt = data.get("object_format", "sha1")
     if fmt not in ("sha1", "sha256"):
         raise ValueError("Unknown project object format")

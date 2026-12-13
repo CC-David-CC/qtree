@@ -1,5 +1,7 @@
 """Qcodex /team navigation and explicit previews."""
 
+import shlex
+
 from qtree_flow.policies import canonical
 
 from . import service
@@ -54,6 +56,81 @@ def options():
             op="team-code-history",
         ),
     ]
+
+
+async def guided(project):
+    """Keep first-time choices short on projects with a registered example."""
+    from team import menu, option
+
+    try:
+        item = await service.request(project, "code-starter")
+    except (ValueError, RuntimeError, OSError):
+        # Older homes know how to list pending edits, but lack this optional view.
+        # Preserve the switcher and inbox. Actual preview errors must propagate.
+        return None
+    if not item:
+        return None
+    title = item["title"]
+    state = item["state"]
+    if state == "ready":
+        label = title
+        detail = f"Preview {item['path']} · {item['old']} → {item['new']} · 0 CC"
+    else:
+        label = {
+            "preview": "Review preview",
+            "completed": "View result",
+        }.get(state, "Check progress")
+        detail = f"{title} · {state}"
+    return menu(
+        project + " · " + item["home"],
+        "Review a change before running it. Your original files stay in place.",
+        [
+            option(label, detail, op="team-code-starter", key=item["key"]),
+            option(
+                "View files",
+                "Read the original project",
+                op="team-code-query",
+                kind="files",
+            ),
+            option("Job history", "Check your results", op="team-code-history"),
+            option("All team tools", "Other jobs and settings", op="team-all"),
+        ],
+    )
+
+
+def starter_text(row):
+    v = row["code"]
+    result = v.get("result") or {}
+    edit = v["edits"][0]
+    lines = [
+        f"{row['project']} · {v['brief']} · {row['state']}",
+        f"{edit['path']}   {canonical(edit['old'])} → {canonical(edit['new'])}",
+        "0 CC · No model calls · Your original file stays unchanged.",
+    ]
+    if row["state"] == "preview":
+        lines.append(
+            "After approval, qtree tests the original and checks a separate branch."
+        )
+        lines.extend(p["goal"] for p in v["requirements"])
+        commands = v["checks"] + [
+            cmd for p in v["requirements"] for cmd in p.get("checks", [])
+        ]
+        lines.extend(
+            "Test  " + cmd for cmd in dict.fromkeys(shlex.join(c) for c in commands)
+        )
+    elif result.get("status") == "verified":
+        checks = result.get("suite", []) + [
+            report for part in result["requirements"] for report in part["reports"]
+        ]
+        lines.append(
+            f"Verified · {sum(bool(c['passed']) for c in checks)} of {len(checks)} checks passed"
+        )
+        lines.append("Tested branch  " + result["branch"])
+        lines.append("Commit  " + result["commit"])
+    elif result.get("reason") or row.get("reason"):
+        lines.append(str(result.get("reason") or row["reason"]))
+    lines.append("Job  " + row["rid"])
+    return "\n".join(lines)
 
 
 def describe(row, lines):
@@ -417,6 +494,13 @@ async def menu_for(a, project):
     arg = a.get("args", "").strip()
     rid = a.get("run")
     selector = {"member": a["member"]} if "member" in a else {}
+    if op == "team-code-starter":
+        from team_workflows import ui
+
+        if not isinstance(a.get("key"), str):
+            raise ValueError("Open /team and select the change again")
+        rid = await service.request(project, "code-starter", key=a["key"])
+        return await ui(dict(op="result", args=rid), project)
     if op == "team-code-install":
         row = await service.request(
             project, "preview", code=dict(kind="install", source_run=rid)
@@ -445,6 +529,8 @@ async def menu_for(a, project):
                 raise ValueError(
                     "Automatic planning requires /fanout --lab --build --auto DESCRIPTION"
                 )
+            if job == "fix" and (guided_menu := await guided(project)):
+                return guided_menu
             return await menu_for(dict(op="team-code-inbox"), project)
         if len(fields) < 2:
             raise ValueError("Add a description after --" + job)
@@ -598,6 +684,27 @@ def approval(row):
     from team_workflows import ui_text
 
     install = row["code"]["kind"] == "install"
+    if row["code"].get("starter"):
+        return menu(
+            "Review change · " + row["project"],
+            row["code"]["brief"] + " · 0 CC",
+            [
+                option(
+                    "Approve and run",
+                    "Test on a separate branch",
+                    op="team-flow-approve",
+                    run=row["rid"],
+                    proof=row["proof"],
+                ),
+                option(
+                    "Discard preview",
+                    "Leave the project unchanged",
+                    op="cancel",
+                    args=row["rid"],
+                ),
+            ],
+            body=ui_text(row),
+        )
     return menu(
         "Review installation" if install else "Review supervised job",
         row["rid"],
@@ -620,6 +727,36 @@ def completed(row):
     from team_workflows import ui_text
 
     rid = row["rid"]
+    if (
+        row["code"].get("starter")
+        and (row["code"].get("result") or {}).get("status") == "verified"
+    ):
+        path = row["code"]["edits"][0]["path"]
+        return menu(
+            "Tested change · " + row["project"],
+            path,
+            [
+                option(
+                    "View tested file",
+                    path,
+                    op="team-code-query",
+                    kind="source",
+                    path=path,
+                    line=1,
+                    run=rid,
+                ),
+                option(
+                    "View original",
+                    path,
+                    op="team-code-query",
+                    kind="source",
+                    path=path,
+                    line=1,
+                ),
+                option("Job history", "Check your results", op="team-code-history"),
+            ],
+            body=ui_text(row),
+        )
     items = [
         option("Explore this revision", "Map and evidence", op="team-code-map", run=rid)
     ]

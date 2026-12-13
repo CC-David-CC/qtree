@@ -15,7 +15,7 @@ from qtree_flow.spec import RUN
 from qtree_harness.registry import keys
 from team_git import git
 
-from . import release, service, work
+from . import release, service, starter, work
 
 
 def project_info(project):
@@ -161,6 +161,7 @@ def details(row, agent):
             "catalog",
             "checks",
             "edits",
+            "starter",
             "bundle",
             "installation",
             "requirements",
@@ -215,7 +216,12 @@ async def request(data, *, agent):
     keys(data, ["op"], ["project", "rid", "params", "proof"])
     op = data["op"]
     if op == "init":
-        return dict(host=db.HOME, projects=team.projects(), agent=agent)
+        return dict(
+            host=db.HOME,
+            projects=team.projects(),
+            agent=agent,
+            guided=starter.local_projects(),
+        )
     if op == "fleet":
         return await fleet()
     if op == "gauges":
@@ -241,6 +247,16 @@ async def request(data, *, agent):
         raise ValueError("Select a linked project")
     if op == "info":
         return await service.request(project, "code-info")
+    if op == "starter":
+        return await service.request(project, "code-starter")
+    if op == "starter-preview":
+        params = data.get("params", {})
+        keys(params, ["key"])
+        if not isinstance(params["key"], str):
+            raise ValueError("Refresh to review this edit")
+        rid = await service.request(project, "code-starter", key=params["key"])
+        row = await service.request(project, "status", rid=rid)
+        return details(row, agent)
     if op == "jobs":
         return [summary(r) for r in await service.request(project, "list")]
     params = data.get("params", {})
@@ -275,6 +291,20 @@ async def request(data, *, agent):
         )
         if params["kind"] not in ("build", "fix", "review", "research"):
             raise ValueError("Select a supervised job")
+        # The longer form and the shortcut should reopen the same example.
+        if params["kind"] == "fix" and project in starter.local_projects():
+            item = await service.request(project, "code-starter")
+            if item:
+                expected = starter.request_for(item, item["base"])
+                if "part" not in params and len(work.policy(project)[1]["fix"]) == 1:
+                    expected.pop("part")
+                if params == expected:
+                    rid = await service.request(
+                        project, "code-starter", key=item["key"]
+                    )
+                    return details(
+                        await service.request(project, "status", rid=rid), agent
+                    )
         row = await service.request(
             project, "preview", code=dict(params, mode="supervised")
         )

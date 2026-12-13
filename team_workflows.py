@@ -185,6 +185,10 @@ def dispatch(
         from qtree_code.desk import project_info
 
         return project_info(project)
+    if action == "code-starter":
+        from qtree_code.starter import offer
+
+        return offer(directory(), project, key=key)
     if action == "code-map":
         from qtree_code.service import map_query
 
@@ -431,6 +435,10 @@ async def call(**d):
 
 
 def ui_text(row):
+    if row.get("code", {}).get("starter"):
+        from qtree_code.ui import starter_text
+
+        return starter_text(row)
     lines = [
         f"{row['rid']} · {row['name']} v{row['version']} · {row['state']}",
         f"{row['charged']:,} CC settled · {row['reserved']:,} reserved · "

@@ -726,7 +726,14 @@ def summary(j, row):
             grants=ctx["grants"],
         )
     if ctx.get("supervised"):
-        for key in ("supervised", "catalog", "edits", "installation", "bundle"):
+        for key in (
+            "supervised",
+            "catalog",
+            "edits",
+            "installation",
+            "bundle",
+            "starter",
+        ):
             if key in ctx:
                 data[key] = ctx[key]
     data["investigate"] = ctx.get("investigate", False)

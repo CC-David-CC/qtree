@@ -242,6 +242,11 @@ def prepare(directory, project, request, backend):
         ctx["edits"] = request["edits"]
         ctx["accepted"] = exact(ctx, ctx["edits"])
         _, conf = work.policy(project)
+        if "starter" in conf:
+            from .starter import request_for
+
+            if request == request_for(conf["starter"], ctx["base"]):
+                ctx["starter"] = True
         if "install" in conf:
             ctx["bundle"] = conf["install"]
     ctx.update(per_request=0, max_cc=0)

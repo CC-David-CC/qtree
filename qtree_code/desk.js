@@ -199,7 +199,7 @@ const unknown =
 const loadedTip =
   "Only threads currently loaded by responding app servers are counted. Saved chats and private terminal sessions are excluded.";
 function serverInfo(h, s) {
-  return `<div class="server"><div class="line">${badge("term", s.kind === "Qcodex" ? "mint" : "blue")}<div class="grow"><strong>${esc(s.kind)}</strong> <span class="sub">· ${esc(h.host)}</span><small>PID ${s.pid} · ${s.managed ? "Desk managed" : s.transport === "unix" ? "Listening socket" : "Private process"}</small></div>${chip(s.state === "unobserved" ? "unknown" : s.state)}</div>
+  return `<div class="server"><div class="line">${badge("term", s.kind === "Qcodex" ? "mint" : "blue")}<div class="grow"><strong>${esc(s.kind)}</strong> <span class="sub">· ${esc(h.host)}</span><small>PID ${s.pid} · ${s.managed ? "Desk managed" : s.transport === "unix" ? "Monitor only · Listening socket" : "Monitor only · Private process"}</small></div>${chip(s.state === "unobserved" ? "unknown" : s.state)}</div>
  ${s.threads?.length ? `<div class="threads">${s.threads.map((t) => `<div class="thread"><span class="mono">${esc(t.id)}</span>${chip(t.flags?.length ? t.flags.join(", ") : t.state)}</div>`).join("")}${s.more ? "Additional threads loaded" : ""}</div>` : `<p class="sub">${s.threads ? "No loaded sessions" : s.state === "unavailable" ? "The activity probe could not get a response." : unknown}</p>`}</div>`;
 }
 function renderFleet() {
@@ -312,6 +312,7 @@ function inspectHost(id) {
       .map(([k, v]) => chip(k + " · " + v, v === "active" ? "good" : "pending"))
       .join("")}</div>
  <div><h3>Dedicated app servers ${hint("Only transient services owned by Desk can be controlled. Any active or unknown session blocks shutdown.")}</h3>
+ <p class="sub">Desk controls only the servers it starts. Your own terminals and other servers are visible for monitoring only.</p>
  ${h.managed
    .map((m) => {
      const on = m.state === "active",
@@ -367,7 +368,11 @@ function jobList() {
       )
     : empty(
         filter ? "No matching jobs" : "No jobs yet",
-        "Create a supervised job or change the project.",
+        filter
+          ? "Try a different search."
+          : guided()
+            ? "Use the guided change above or choose New job."
+            : "Choose New job or switch projects in the sidebar.",
       );
 }
 function renderJobs() {
@@ -415,7 +420,7 @@ async function createJob(kind = "research", baseRun = null) {
   );
   const select = `<label>Evidence reader<select id="reader">${opt("", "First approved GPU at the project home")}${workersHere.map((w) => opt(w.id)).join("")}</select><small>At most one request, capped at ${num(info.per_request)} CC. No matching lines costs 0 CC.</small></label>`;
   dialog(
-    "New job",
+    "New job · " + project,
     `<div class="row"><strong>${esc(project)}</strong>${chip("Supervised", "good")}</div>
  <div class="tabs" id="jobtabs">${choices.map((k) => btn(labels[k], "type", k)).join("")}</div>
  <label id="question">Question or purpose<textarea id="brief" required maxlength="1400" placeholder="Which lines show how duplicates are detected?"></textarea></label>
@@ -483,6 +488,61 @@ async function createJob(kind = "research", baseRun = null) {
     if (b && b.dataset.id !== kind) change(b.dataset.id);
   };
   change(kind);
+}
+function showStarter(j, checks, details, tools) {
+  const change = j.edits[0];
+  const finished = j.result.status === "verified";
+  const preview = j.state === "preview";
+  let title = j.brief;
+  let text;
+  let actions = "";
+  if (preview) {
+    title = "Review change";
+    text =
+      "After approval, qtree runs the test, makes this change in a copy and checks the result. Your original file stays unchanged.";
+    if (human() && j.proof) {
+      actions =
+        btn("Discard preview", "cancel", j.rid, "danger") +
+        btn("Approve and run", "approve", j.rid, "primary");
+    } else {
+      text += " Only the operator can approve this job.";
+    }
+  } else if (finished) {
+    title = "Change verified";
+    text =
+      "The test failed on the original and passed on the copy. The fix is saved on a separate branch. Your original file is unchanged.";
+    actions = btn(
+      "View source",
+      "sourcejob",
+      j.rid,
+      "primary",
+      "Read the tested copy",
+    );
+  } else if (j.state === "cancelled") {
+    title = "Job cancelled";
+    text =
+      "Your original file is unchanged. Close this window to return to the project.";
+  } else if (active(j)) {
+    title = j.state === "queued" ? "Waiting to start" : "Checking your change";
+    text = "You can close this window. Open Jobs to check progress.";
+  } else {
+    return false;
+  }
+  const note = finished
+    ? `<h3>Checks · ${checks.filter((c) => c.passed).length} of ${checks.length} passed</h3>`
+    : "";
+  const instructions = preview
+    ? `<p>${esc(j.requirements[0].goal)}</p><details><summary>Tests to run</summary>${dl({ "File check": j.requirements[0].checks?.map((c) => c.join(" ")).join(", "), "Project check": j.checks.map((c) => c.join(" ")).join(", ") })}</details>`
+    : "";
+  const more = `<details><summary>Job details and controls</summary><div class="stack">${details}<div class="wrap">${tools}</div></div></details>`;
+  dialog(
+    title,
+    `<div class="wrap"><strong>${esc(j.project)} · ${esc(state.projects[j.project])}</strong>${chip(finished ? "verified" : j.state)}<span>0 CC · No AI</span></div>
+    <div class="edits"><strong>${esc(change.path)}</strong><pre class="minus">− ${esc(change.old)}</pre><pre class="plus">+ ${esc(change.new)}</pre></div>
+    ${note}<p>${esc(text)}</p>${instructions}${more}`,
+    btn(preview ? "Keep for later" : "Done", "close") + actions,
+  );
+  return true;
 }
 function showJob(j) {
   current = j;
@@ -552,12 +612,13 @@ function showJob(j) {
   if (state.agent && preview)
     body +=
       '<p class="notice">This preview is ready for a human operator to inspect and approve.</p>';
+  const simple = j.starter && j.edits?.length === 1;
   let actions = btn("Refresh", "job", j.rid);
   if (movable(j)) actions += btn("Placement", "place", j.rid);
   if (fromBranch(j))
     actions +=
       btn("Review branch", "review", j.rid) +
-      btn("View source", "sourcejob", j.rid);
+      (simple ? "" : btn("View source", "sourcejob", j.rid));
   if (terminal && j.supervised)
     actions += btn(
       "Verify replay",
@@ -567,7 +628,7 @@ function showJob(j) {
       "Check recorded decisions without repeating model requests",
     );
   if (human() && j.supervised) {
-    if (!terminal)
+    if (!terminal && !(simple && preview))
       actions += btn(
         preview ? "Discard" : "Cancel job",
         "cancel",
@@ -577,7 +638,7 @@ function showJob(j) {
     if (active(j)) actions += btn("Pause", "pause", j.rid);
     if (j.state === "paused" && j.reason === "pause")
       actions += btn("Resume", "resume", j.rid, "primary");
-    if (preview && j.proof)
+    if (preview && j.proof && !simple)
       actions += btn(
         install ? "Approve install" : "Approve and run",
         "approve",
@@ -593,6 +654,7 @@ function showJob(j) {
         "Creates a separate preview. No files are installed yet.",
       );
   }
+  if (simple && showStarter(j, checks, body, actions)) return;
   dialog(
     install ? "Installation" : preview ? "Review job" : "Job details",
     body,
@@ -796,7 +858,7 @@ async function source(kind = "files", path = "", term = "", line = 1) {
           )
           .join("");
   $("panel").innerHTML =
-    `<section class="card">${head(esc(path || "Registered sources"), "Revision " + esc(m.revision.slice(0, 12)), actions)}
+    `<section class="card">${head(esc(path || (guided() ? (sourceRid ? "Tested files" : "Original files") : "Registered sources")), (guided() ? (sourceRid ? "Job copy · " : "Original · ") : "Revision ") + esc(m.revision.slice(0, 12)), actions)}
  <div class="padded stack">${location}<form id="query" class="line"><input aria-label="Search approved files" id="term" required placeholder="Find text in approved files" value="${esc(term)}"><button type="submit">Search</button></form>
  <div class="wrap">${["files", "symbols", "changes", "tests", "coverage"].map((k) => btn(k[0].toUpperCase() + k.slice(1), "query", k, k === kind ? "selected" : "")).join("")}</div>
  ${body}${kind === "source" ? `<div class="row">${btn("Previous", "lines", Math.max(line - 80, 1) + "/" + path, "", "", line === 1)}${btn("Next", "lines", line + 80 + "/" + path, "", "", rows.length < 80)}</div>` : ""}</div></section>`;
@@ -866,6 +928,54 @@ function guide() {
       .join("") +
     "</div>";
 }
+const guided = () => state.guided?.includes(project);
+function renderStarter(item) {
+  const panel = $("starter");
+  let body = "";
+  panel.classList.toggle("switcher", !item);
+  if (item) {
+    const ready = item.state === "ready";
+    const done = item.state === "completed";
+    const action = ready
+      ? item.title
+      : done
+        ? "View result"
+        : item.state === "preview"
+          ? "Review preview"
+          : "Check progress";
+    const note = ready
+      ? "Preview first. You decide when to run the test."
+      : done
+        ? "The tested change is on a separate branch. Your original file is unchanged."
+        : item.state === "preview"
+          ? "Your preview is saved. Nothing has run yet."
+          : "Your job is " + item.state + ". Open it to see the latest checks.";
+    body = `<div class="grow"><strong>${esc(project)} · ${esc(item.path)}</strong>
+      <p><code>${esc(item.old)}</code> → <code>${esc(item.new)}</code> · 0 CC · No AI</p>
+      <p>${esc(note)}</p></div>${btn(esc(action), "starter", item.key, "primary")}`;
+  } else if (
+    ["fleet", "code", "jobs"].includes(page) &&
+    !sourceRid &&
+    state.guided?.length === 1 &&
+    (!guided() || page === "fleet")
+  ) {
+    const name = state.guided[0];
+    body = `<span class="sub">Guided project on ${esc(state.projects[name])}</span>${btn("Open " + esc(name), "open-project", name)}`;
+  }
+  panel.hidden = !body;
+  if (panel.dataset.rendered !== body) {
+    panel.innerHTML = body;
+    panel.dataset.rendered = body;
+  }
+}
+async function updateStarter() {
+  const here = generation;
+  const item =
+    guided() && !sourceRid && ["code", "jobs"].includes(page)
+      ? await api("starter")
+      : null;
+  if (generation === here) renderStarter(item);
+}
 async function refresh(manual = true) {
   const here = ++generation;
   const name = page;
@@ -899,6 +1009,7 @@ async function refresh(manual = true) {
       name === "jobs" ? renderJobs() : renderMoves();
     } else if (name === "code") await source();
     else guide();
+    if (here === generation) await updateStarter();
     if (here === generation) stamp();
   } catch (e) {
     if (here !== generation) return;
@@ -913,9 +1024,10 @@ function projectChange(p) {
   if (!Object.hasOwn(state.projects, p))
     throw new Error("Link that project on this machine first");
   project = p;
+  $("new").disabled = false;
   $("project").value = p;
   $("home").textContent = "Home · " + state.projects[p];
-  if (state.initialProject) document.title = "qtree · " + p;
+  document.title = "qtree · " + p;
   sessionStorage.setItem("project", p);
   filter = "";
   sourceRid = "";
@@ -933,15 +1045,28 @@ async function navigate(target, rid = "") {
     else el.removeAttribute("aria-current");
   }
   const [crumb, title, desc] = tabs[page];
+  const lesson = guided() && ["code", "jobs"].includes(page) && !rid;
+  $("new").classList.toggle("primary", !lesson);
+  renderStarter(null);
+  document.title =
+    page === "fleet" ? "qtree · Fleet desk" : "qtree · " + (project || crumb);
   $("crumb").textContent = crumb;
   $("eyebrow").textContent =
     page === "fleet"
       ? "Internal network"
       : page === "guide"
         ? "Getting started"
-        : project;
-  $("title").textContent = title;
-  $("intro").textContent = desc;
+        : project
+          ? project + " · " + state.projects[project]
+          : "Select a project";
+  $("title").textContent = lesson
+    ? project + (page === "code" ? " · Files" : " · Jobs")
+    : title;
+  $("intro").textContent = lesson
+    ? page === "code"
+      ? "Read the original files or preview your first change."
+      : "Open a saved job to see what ran and what passed."
+    : desc;
   $("panel").innerHTML =
     '<div class="card skeleton">Loading ' +
     esc(crumb.toLowerCase()) +
@@ -952,6 +1077,7 @@ async function navigate(target, rid = "") {
 async function operate(fn) {
   if (pending) return;
   pending = true;
+  $("project").disabled = true;
   document.body.setAttribute("aria-busy", "true");
   $("issue").textContent = "";
   const m = $("modal");
@@ -962,6 +1088,7 @@ async function operate(fn) {
     error(e);
   } finally {
     pending = false;
+    $("project").disabled = !Object.keys(state.projects).length;
     m.inert = false;
     document.body.removeAttribute("aria-busy");
   }
@@ -970,8 +1097,13 @@ async function act(action, id) {
   switch (action) {
     case "nav":
       return navigate(id);
+    case "open-project":
+      projectChange(id);
+      return navigate("code");
+    case "starter":
+      return showJob(await api("starter-preview", { params: { key: id } }));
     case "new":
-      return createJob();
+      return createJob(guided() ? "fix" : "research");
     case "review":
       return createJob("review", id);
     case "host":
@@ -1036,6 +1168,7 @@ async function act(action, id) {
     case "close":
       closeModal();
       if (page === "jobs" || page === "move") return refresh(false);
+      if (guided()) await updateStarter();
       break;
     default:
       break;
@@ -1043,7 +1176,11 @@ async function act(action, id) {
 }
 function wire() {
   $("refresh").innerHTML = icon("refresh");
-  $("refresh").onclick = () => operate(() => refresh());
+  $("refresh").onclick = () =>
+    operate(async () => {
+      await syncProjects();
+      await navigate(page, sourceRid);
+    });
   $("new").innerHTML = icon("plus") + "New job";
   $("new").dataset.act = "new";
   $("help").innerHTML = icon("guide") + "Interface guide";
@@ -1068,7 +1205,7 @@ function wire() {
   $("project").onchange = () =>
     operate(async () => {
       projectChange($("project").value);
-      await navigate(page);
+      await navigate(guided() && page === "fleet" ? "code" : page);
     });
   $("form").onsubmit = (e) => {
     e.preventDefault();
@@ -1081,6 +1218,7 @@ function wire() {
   $("modal").onclose = () => {
     $("tip").hidden = true;
     document.body.append($("tip"));
+    if (!pending && guided()) updateStarter().catch(error);
   };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
@@ -1145,27 +1283,54 @@ function wire() {
       operate(() => placeDialog(rid, host.dataset.drop));
   });
 }
+async function syncProjects() {
+  const latest = await api("init");
+  const previous = project;
+  const choicesChanged =
+    JSON.stringify([state.projects, state.guided]) !==
+    JSON.stringify([latest.projects, latest.guided]);
+  state = latest;
+  if (!choicesChanged) return false;
+  const projects = Object.keys(state.projects);
+  const choices = state.guided || [];
+  const others = projects.filter((p) => !choices.includes(p));
+  const opts = (rows) => rows.map((p) => opt(p)).join("");
+  $("project").innerHTML = choices.length
+    ? `<optgroup label="Guided projects">${opts(choices)}</optgroup>` +
+      (others.length
+        ? `<optgroup label="Other projects">${opts(others)}</optgroup>`
+        : "")
+    : opts(projects);
+  $("new").disabled = !projects.length;
+  $("project").disabled = pending || !projects.length;
+  if (projects.length) {
+    const saved =
+      previous || state.initialProject || sessionStorage.getItem("project");
+    if (previous && !projects.includes(previous)) {
+      project = "";
+      $("project").selectedIndex = -1;
+      $("home").textContent = "Choose a project";
+      $("new").disabled = true;
+      return true;
+    }
+    if (previous) {
+      $("project").value = previous;
+      $("home").textContent = "Home · " + state.projects[previous];
+      return true;
+    }
+    projectChange(projects.includes(saved) ? saved : choices[0] || projects[0]);
+  } else {
+    project = "";
+    $("home").textContent = "No projects yet";
+  }
+  return true;
+}
 async function init() {
   wire();
-  state = await api("init");
+  await syncProjects();
   $("role").textContent = human() ? "Operator" : "Agent · preview only";
   $("avatar").textContent = human() ? "O" : "A";
   $("thisHost").textContent = state.host;
-  const projects = Object.keys(state.projects);
-  $("project").innerHTML = projects.map((p) => opt(p)).join("");
-  if (projects.length) {
-    const saved = state.initialProject || sessionStorage.getItem("project");
-    projectChange(
-      projects.includes(saved)
-        ? saved
-        : projects.includes("number-desk")
-          ? "number-desk"
-          : projects[0],
-    );
-  } else {
-    $("new").disabled = true;
-    $("project").disabled = true;
-  }
   await navigate(state.initialProject ? "code" : "fleet");
   setInterval(async () => {
     if (
@@ -1177,7 +1342,10 @@ async function init() {
     )
       return;
     if ($("modal").open) {
-      if (current && active(current)) {
+      if (
+        current &&
+        (active(current) || (current.starter && current.state === "preview"))
+      ) {
         const before = current;
         try {
           const r = await api("status", { rid: before.rid });
@@ -1194,10 +1362,17 @@ async function init() {
       }
       return;
     }
-    if (["jobs", "move", "fleet"].includes(page) && !latest) {
+    if (!latest && document.activeElement !== $("project")) {
       latest = Date.now();
       try {
-        await refresh(false);
+        const here = generation;
+        const changed = await syncProjects();
+        if (pending || here !== generation || $("modal").open) return;
+        if (changed) await navigate(page, sourceRid);
+        else if (["jobs", "move", "fleet"].includes(page)) await refresh(false);
+        else await updateStarter();
+      } catch (e) {
+        error(e);
       } finally {
         latest = 0;
       }

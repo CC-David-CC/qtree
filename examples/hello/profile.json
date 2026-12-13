@@ -3,6 +3,12 @@
   "test_files": ["check_hello.py"],
   "semantic": false,
   "openai": false,
+  "starter": {
+    "title": "Fix the spelling",
+    "path": "hello.py",
+    "old": "Helo",
+    "new": "Hello"
+  },
   "checks": [["python3", "-m", "unittest", "-q", "check_hello"]],
   "fix": [
     {

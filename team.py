@@ -447,8 +447,17 @@ async def ui(data):
     if op == "project":
         h = home(arg)
         db.put("selected", thread, None if arg == "local" else arg)
+        if arg != "local" and h == db.HOME:
+            from qtree_code.starter import local_projects
+
+            if arg in local_projects() and (guided := await code_ui.guided(arg)):
+                return guided
         return {"body": f"Team project {arg} · {h}. The current chat is unchanged."}
-    if op == "team":
+    if op in ("team", "team-all"):
+        if current and op == "team":
+            guided = await code_ui.guided(current)
+            if guided:
+                return guided
         return menu(
             "Project team",
             f"{current or 'local chat'} · {home(current)} · "

@@ -26,6 +26,11 @@ permissions, placement and cleanup.
 
 ## Work on a project from Qcodex
 
+For a first job, [register Hello](examples/hello/README.md#for-people-who-already-run-a-qtree-project-home)
+on the project home. Enter `/project hello` in Qcodex and choose **Fix the spelling**.
+Check the exact change and price before approving. Desk and Qcodex can
+reopen the same preview and tested result.
+
 Use `/project number-lab`, then `/team`. By default, a local model can
 select supplied source lines. A human or trusted lead supplies exact
 edits in Desk or via `qtree code --project NAME submit edits.json`.

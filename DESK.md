@@ -20,6 +20,28 @@ in Git. Agent sessions and linked projects omit local paths.
 If the terminal stops, a Chromium window can still show the last page.
 Open a fresh Desk window and check **Jobs** before submitting again.
 
+### Guided first change
+
+On a newly registered [Hello project](examples/hello/README.md), choose
+**Fix the spelling** from Source or Jobs. In Qcodex enter `/project hello`
+on the home, or open `/team` with the project selected. Both clients use
+the same saved proposal. **Keep for later** or **Back to chat** keeps the
+preview. **Approve and run** checks an isolated branch. A result can
+be opened again without repeating the work.
+
+A project owner can opt a new project in using the top-level `starter`
+object in [the sample profile](examples/hello/profile.json). Its title,
+file, original text and replacement come from the owner. Use a short,
+single-line change with exactly one match in a registered fix target.
+The normal test, file scope, revision and approval checks still apply.
+Tests, new files, automatic diagnosis and installation profiles are
+excluded from the shortcut. Ordinary projects retain the manual form.
+
+Desk groups locally registered guided projects first. If one is registered,
+**Open hello** (or its project name) takes you there from another project.
+The refresh control reloads the list without switching an existing selection.
+The project and home are visible when reviewing a change.
+
 ## Which interface does what?
 
 | Interface | What you control |

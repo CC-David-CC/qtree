@@ -109,7 +109,39 @@ identifies a conversation. A run ID identifies one Desk job, even if a step is r
 
 ## 3. Give qtree a job
 
-A **job** is work you submit. Choose **New job**, then **Fix a bug**.
+A **job** is one piece of work. In this exercise the project author has
+already supplied the exact change. You decide whether it should run.
+
+### In Desk
+
+![The guided change in Desk shows Helo changing to Hello and a green Fix the spelling button.](starter.png)
+
+1. Check **Selected project**. It should say **hello**. If you see a different project, choose **Open hello** or use the project list. Refresh if you just added it.
+2. On **Source** or **Jobs**, choose **Fix the spelling**. The preview should show `hello.py`, `Helo → Hello` and **0 CC**.
+3. Stop here to read the preview. **Keep for later** saves it. **Discard preview** cancels it.
+4. Choose **Approve and run** to run the test and check the fix in a separate copy.
+
+### In Qcodex
+
+On the project home with Qcodex and the registered lesson installed,
+type `qcodex` in the terminal. At the Qcodex prompt enter
+
+~~~text
+/project hello
+~~~
+
+Choose **Fix the spelling** with the arrow keys and Enter. Read the
+change and select **Approve and run** when ready. **Back to chat**
+leaves the preview available. Type `/team` to return.
+
+The registered project has one shared job history. If you started in
+Desk, Qcodex offers **Review preview**, **Check progress** or **View
+result** for the same job. You can start in Qcodex and finish in Desk
+too. The standalone practice launcher uses its own private history.
+
+### Optional practice entering the edit yourself
+
+Choose **New job**, then **Fix a bug**.
 Use the following values exactly. Leave out the quotes.
 
 | Field | Type this |
@@ -161,6 +193,8 @@ checkout on that home. The project lives in
 `~/Projects/qtree-lessons/hello`. The command checks for a conflicting
 registration or directory before creating anything. It leaves the first
 job for the learner. No installation target is registered.
+The guided action is opt-in for new projects. Existing registrations
+keep their profiles. Older Hello lessons can still use the manual form.
 
 On another enrolled computer, first check `qtree projects` for a naming
 conflict. Use `qtree project link hello HOST` with the actual home name.
@@ -177,3 +211,5 @@ With Chromium and Node's `playwright-core` available, run
 browser test uses a temporary home, compares both versions and checks
 the warning after the launcher stops. Set `CHROMIUM` to the browser
 executable if needed.
+Add `--manual` to exercise the longer form. See the
+[usability review](USABILITY.md) for the simulated sessions and their limits.

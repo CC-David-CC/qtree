@@ -229,7 +229,7 @@ class Relocation(Temp):
         super().setUp()
         self.project = "example"
         self.src = self.root / "source"
-        self.dst = self.root / "new"
+        self.dst = self.root / "lessons" / "new"
         self.handoff = self.root / "export"
         self.src.mkdir()
         git.git(self.src, "init", "-b", "main")

@@ -51,6 +51,7 @@ def register(project, config):
         ["read", "checks"],
         [
             "install",
+            "starter",
             "fix",
             "diagnose",
             "assembly",
@@ -162,7 +163,11 @@ def register(project, config):
         raise ValueError("Register full checks")
     root = base["repo"]
     rev = git(root, "rev-parse", "HEAD")
-    index.sources(root, rev, paths)
+    files = index.sources(root, rev, paths)
+    if "starter" in config:
+        from .starter import validate
+
+        validate(config, files)
     db.put("code-policy", project, dict(repo=root, policy=config))
     return dict(project=project, revision=rev, profile=digest(config))
 
