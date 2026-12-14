@@ -623,7 +623,9 @@ def remote_browser(options):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(
         prog="qtree", description=__doc__,
-        epilog="Use qtree on SURFACE to open another tree. Commands with their own --help include "
+        epilog="Use qtree desk for Projects. Use qtree init NAME to create, qtree open NAME to reopen, "
+        "qtree check NAME to run tests and qtree status NAME to view results. "
+        "Use qtree on SURFACE to open another tree. Commands with their own --help include "
                "send, jobs, result, review, cache, warm, quote, storage and locate.",
     )
     p.add_argument("--on", metavar="HOST", help="Open the tree on the host holding the original chat")

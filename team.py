@@ -27,7 +27,10 @@ def project_name(name):
 
 
 def projects():
-    return {**db.all_items("link"), **{key: db.HOME for key in db.all_items("project")}}
+    return {
+        **db.all_items("link"),
+        **{key: db.HOME for kind in ("project", "basic") for key in db.all_items(kind)},
+    }
 
 
 def home(project):
@@ -402,6 +405,13 @@ async def ui(data):
     op, arg = a["op"], a.get("args", "").strip()
     current = db.get("selected", thread)
     from qtree_code import ui as code_ui
+
+    if op in ("project", "projects", "team") or op.startswith("team-basic-"):
+        from team_basic import project_menu
+
+        basic_view = project_menu(data, current)
+        if basic_view is not None:
+            return basic_view
 
     if op.startswith("team-code-"):
         return await code_ui.menu_for(a, current)

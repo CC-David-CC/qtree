@@ -22,6 +22,7 @@ def server(*, agent=False, project=None):
     assets = {
         "/": ("text/html", "desk.html"),
         "/desk.js": ("text/javascript", "desk.js"),
+        "/basic.js": ("text/javascript", "basic.js"),
         "/desk.css": ("text/css", "desk.css"),
     }
 
@@ -97,7 +98,7 @@ def main(argv=None):
     p.add_argument("--agent", action="store_true", help="Preview and inspect only")
     p.add_argument("--no-open", action="store_true")
     p.add_argument(
-        "--project", metavar="NAME", help="Open Source for a registered project"
+        "--project", metavar="NAME", help="Open the project workspace or team source"
     )
     p.add_argument("--hours", type=int, choices=range(1, 25), default=8)
     p.add_argument(
@@ -118,6 +119,8 @@ def main(argv=None):
             p.error("Use --project when opening Desk")
         if a.project not in team.projects():
             p.error("Unknown project. Run qtree projects to see linked projects.")
+        if a.agent and db.get("basic", a.project):
+            p.error("Basic projects require an operator window.")
     if a.default_access:
         if a.agent or a.enroll or a.profile or a.repo or a.no_open:
             p.error("Use --default-access by itself in a local operator shell")

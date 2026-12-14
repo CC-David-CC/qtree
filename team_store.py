@@ -55,6 +55,12 @@ def database():
 
 def put(kind, name, value):
     with database() as db:
+        if kind in ("project", "link"):
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute(
+                "SELECT 1 FROM registry WHERE kind='basic' AND name=?", (name,)
+            ).fetchone():
+                raise ValueError("A Basic project already uses this name")
         db.execute(
             "INSERT OR REPLACE INTO registry VALUES(?,?,?)",
             (kind, name, json.dumps(value)),

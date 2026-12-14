@@ -137,7 +137,7 @@ def pack(name, directory):
 
 
 def restore(name, directory, repo, expected):
-    if db.get("project", name):
+    if db.get("project", name) or db.get("basic", name):
         raise ValueError("Project already has a home here")
     root = Path(directory).expanduser().resolve(strict=True)
     manifest = root / "project.json"
@@ -194,6 +194,10 @@ def restore(name, directory, repo, expected):
         import_project(db.ROOT / "workflows", name, data["workflows"])
     with db.database() as con:
         con.execute("BEGIN IMMEDIATE")
+        if con.execute(
+            "SELECT 1 FROM registry WHERE kind='basic' AND name=?", (name,)
+        ).fetchone():
+            raise ValueError("A Basic project already uses this name")
         if data.get("code_policy"):
             con.execute(
                 "INSERT INTO registry VALUES('code-policy',?,?)",

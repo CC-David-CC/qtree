@@ -6,6 +6,9 @@ if (location.hash) {
   history.replaceState(null, "", location.pathname);
 }
 const paths = {
+  projects:
+    "M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20",
+  basic: "M3 4h18v16H3zM3 9h18M10 9v11",
   fleet: "M4 3h6v7H3V3h1M14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   jobs: "M9 5h12M9 12h12M9 19h12M3 5l1 1 2-3M3 12l1 1 2-3M3 19l1 1 2-3",
   move: "M4 7h16l-4-4m4 4-4 4M20 17H4l4 4m-4-4 4-4",
@@ -74,6 +77,16 @@ const amount = (n) =>
     : Math.round(n / 1048576) + " MiB";
 const spend = (r) => num(r.charged) + " CC";
 const tabs = {
+  projects: [
+    "Projects",
+    "Projects",
+    "Create a folder or pick up where you left off on this computer.",
+  ],
+  basic: [
+    "Overview",
+    "Overview",
+    "Edit files in this folder. Run tests when you’re ready.",
+  ],
   fleet: [
     "Fleet",
     "Fleet overview",
@@ -869,16 +882,32 @@ async function source(kind = "files", path = "", term = "", line = 1) {
 }
 function guide() {
   const notes = [
+    ...(human()
+      ? [
+          [
+            "projects",
+            "Basic projects",
+            "New project creates an empty Git folder under ~/Projects. Open existing project returns to one of those folders. A new chat starts in that folder. Files and test history stay with the project.",
+            "qtree init weather-app",
+          ],
+          [
+            "play",
+            "Run tests",
+            "Save a Python unittest in test_*.py or check_*.py. Qtree checks a temporary copy of saved files, even before your first commit. Your chat can edit the originals.",
+            "qtree check weather-app",
+          ],
+        ]
+      : []),
     [
       "jobs",
       "Qtree · controller",
-      "The project home keeps your approval, budget, tests and branch. It runs each step, including retries. New project jobs use supervised mode.",
+      "For team projects, the project home keeps your approval, budget, tests and branch. It runs each step, including retries. New team jobs use supervised mode.",
       "qtree code --project NAME list",
     ],
     [
       "term",
       "Qcodex · local assistant",
-      "Use /project to choose a home and /team to review jobs. Qwen can select line IDs. The earlier model-written exercises require an explicit lab command.",
+      "Use /project to start or open a project. Use /team for files and tests in a Basic project or jobs in a team project.",
       "/fanout --research Which lines check duplicates?",
     ],
     [
@@ -955,6 +984,7 @@ function renderStarter(item) {
       <p>${esc(note)}</p></div>${btn(esc(action), "starter", item.key, "primary")}`;
   } else if (
     ["fleet", "code", "jobs"].includes(page) &&
+    !isBasic() &&
     !sourceRid &&
     state.guided?.length === 1 &&
     (!guided() || page === "fleet")
@@ -981,7 +1011,12 @@ async function refresh(manual = true) {
   const name = page;
   if (manual) $("stamp").textContent = "Updating…";
   try {
-    if (name === "fleet") {
+    if (name === "projects") renderProjects();
+    else if (name === "basic") {
+      const row = await api("basic-status");
+      if (here !== generation) return;
+      renderBasic(row);
+    } else if (name === "fleet") {
       const [f, c, g] = await Promise.allSettled([
         api("fleet"),
         api("compute"),
@@ -1034,10 +1069,14 @@ function projectChange(p) {
 }
 async function navigate(target, rid = "") {
   closeModal();
+  if (target === "basic" && !isBasic()) target = "projects";
   page = target;
   sourceRid = rid;
-  $("nav").innerHTML = Object.keys(tabs)
-    .filter((k) => k !== "guide")
+  const links = human() ? ["projects"] : [];
+  if (isBasic()) links.push("basic");
+  links.push("fleet");
+  if (!isBasic() && (project || !human())) links.push("jobs", "move", "code");
+  $("nav").innerHTML = links
     .map((k) => btn(icon(k) + tabs[k][0], "nav", k))
     .join("");
   for (const el of document.querySelectorAll("#nav button,#help")) {
@@ -1046,22 +1085,38 @@ async function navigate(target, rid = "") {
   }
   const [crumb, title, desc] = tabs[page];
   const lesson = guided() && ["code", "jobs"].includes(page) && !rid;
+  const basic = page === "basic";
+  $("new").hidden = !basic && (!project || isBasic() || page === "projects");
+  $("new").innerHTML = basic
+    ? icon("play") + "Run tests"
+    : icon("plus") + "New job";
+  $("new").dataset.act = basic ? "basic-check" : "new";
+  $("selection").textContent = project ? "Selected project" : "Switch project";
+  $("project").parentElement.hidden = $("selection").hidden = !Object.keys(
+    state.projects,
+  ).length;
   $("new").classList.toggle("primary", !lesson);
   renderStarter(null);
   document.title =
-    page === "fleet" ? "qtree · Fleet desk" : "qtree · " + (project || crumb);
+    page === "fleet"
+      ? "qtree · Fleet desk"
+      : "qtree · " + (page === "projects" ? crumb : project || crumb);
   $("crumb").textContent = crumb;
   $("eyebrow").textContent =
-    page === "fleet"
-      ? "Internal network"
-      : page === "guide"
-        ? "Getting started"
-        : project
-          ? project + " · " + state.projects[project]
-          : "Select a project";
-  $("title").textContent = lesson
-    ? project + (page === "code" ? " · Files" : " · Jobs")
-    : title;
+    page === "projects" || basic
+      ? (basic ? "Basic project" : "This computer") + " · " + state.host
+      : page === "fleet"
+        ? "Internal network"
+        : page === "guide"
+          ? "Getting started"
+          : project
+            ? project + " · " + state.projects[project]
+            : "Select a project";
+  $("title").textContent = basic
+    ? project
+    : lesson
+      ? project + (page === "code" ? " · Files" : " · Jobs")
+      : title;
   $("intro").textContent = lesson
     ? page === "code"
       ? "Read the original files or preview your first change."
@@ -1094,12 +1149,13 @@ async function operate(fn) {
   }
 }
 async function act(action, id) {
+  if (action.startsWith("basic-")) return basicAction(action, id);
   switch (action) {
     case "nav":
       return navigate(id);
     case "open-project":
       projectChange(id);
-      return navigate("code");
+      return navigate(isBasic() ? "basic" : "code");
     case "starter":
       return showJob(await api("starter-preview", { params: { key: id } }));
     case "new":
@@ -1199,13 +1255,19 @@ function wire() {
       : "Resume automatic refresh";
     $("poll").setAttribute("aria-label", $("poll").dataset.tip);
     stamp();
-    if (live && ["fleet", "jobs", "move"].includes(page))
+    if (live && ["fleet", "jobs", "move", "basic"].includes(page))
       operate(() => refresh());
   };
   $("project").onchange = () =>
     operate(async () => {
       projectChange($("project").value);
-      await navigate(guided() && page === "fleet" ? "code" : page);
+      await navigate(
+        isBasic()
+          ? "basic"
+          : ["projects", "basic", "fleet"].includes(page)
+            ? "code"
+            : page,
+      );
     });
   $("form").onsubmit = (e) => {
     e.preventDefault();
@@ -1287,20 +1349,24 @@ async function syncProjects() {
   const latest = await api("init");
   const previous = project;
   const choicesChanged =
-    JSON.stringify([state.projects, state.guided]) !==
-    JSON.stringify([latest.projects, latest.guided]);
+    JSON.stringify([state.projects, state.guided, state.basic]) !==
+    JSON.stringify([latest.projects, latest.guided, latest.basic]);
   state = latest;
   if (!choicesChanged) return false;
   const projects = Object.keys(state.projects);
   const choices = state.guided || [];
-  const others = projects.filter((p) => !choices.includes(p));
+  const regular = state.basic.map((p) => p.name);
+  const others = projects.filter(
+    (p) => !choices.includes(p) && !regular.includes(p),
+  );
   const opts = (rows) => rows.map((p) => opt(p)).join("");
-  $("project").innerHTML = choices.length
-    ? `<optgroup label="Guided projects">${opts(choices)}</optgroup>` +
-      (others.length
-        ? `<optgroup label="Other projects">${opts(others)}</optgroup>`
-        : "")
-    : opts(projects);
+  const group = (label, rows) =>
+    rows.length ? `<optgroup label="${label}">${opts(rows)}</optgroup>` : "";
+  $("project").innerHTML =
+    '<option value="" disabled>Choose a project</option>' +
+    group("Basic projects", regular) +
+    group("Guided projects", choices) +
+    group("Team projects", others);
   $("new").disabled = !projects.length;
   $("project").disabled = pending || !projects.length;
   if (projects.length) {
@@ -1318,7 +1384,18 @@ async function syncProjects() {
       $("home").textContent = "Home · " + state.projects[previous];
       return true;
     }
-    projectChange(projects.includes(saved) ? saved : choices[0] || projects[0]);
+    if (
+      human() &&
+      !state.initialProject &&
+      !previous &&
+      !projects.includes(saved)
+    ) {
+      $("project").value = "";
+      $("home").textContent = "Choose a registered project";
+    } else
+      projectChange(
+        projects.includes(saved) ? saved : choices[0] || projects[0],
+      );
   } else {
     project = "";
     $("home").textContent = "No projects yet";
@@ -1331,7 +1408,15 @@ async function init() {
   $("role").textContent = human() ? "Operator" : "Agent · preview only";
   $("avatar").textContent = human() ? "O" : "A";
   $("thisHost").textContent = state.host;
-  await navigate(state.initialProject ? "code" : "fleet");
+  await navigate(
+    state.initialProject
+      ? isBasic()
+        ? "basic"
+        : "code"
+      : human()
+        ? "projects"
+        : "fleet",
+  );
   setInterval(async () => {
     if (
       !live ||
@@ -1369,7 +1454,8 @@ async function init() {
         const changed = await syncProjects();
         if (pending || here !== generation || $("modal").open) return;
         if (changed) await navigate(page, sourceRid);
-        else if (["jobs", "move", "fleet"].includes(page)) await refresh(false);
+        else if (["jobs", "move", "fleet", "basic"].includes(page))
+          await refresh(false);
         else await updateStarter();
       } catch (e) {
         error(e);

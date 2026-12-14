@@ -4,6 +4,7 @@ base=$(dirname "$(readlink -f "$0")")
 export PATH="$HOME/.local/bin:$PATH"
 umask 077
 case "${1-}" in
+    init|open|check|status) exec python3 "$base/team_basic.py" "$@" ;;
     desk) shift; exec python3 "$base/team_desk.py" "$@" ;;
     code) shift; exec python3 "$base/team_code.py" "$@" ;;
     harness) shift; exec python3 "$base/team_harness.py" "$@" ;;

@@ -215,13 +215,28 @@ def details(row, agent):
 async def request(data, *, agent):
     keys(data, ["op"], ["project", "rid", "params", "proof"])
     op = data["op"]
+    if not isinstance(op, str):
+        raise ValueError("Choose a project operation.")
     if op == "init":
+        from . import basic
+
+        projects = team.projects()
+        local = basic.listing()
+        if agent:
+            for item in local:
+                projects.pop(item["name"], None)
         return dict(
             host=db.HOME,
-            projects=team.projects(),
+            projects=projects,
+            basic=[] if agent else local,
+            projectRoot=None if agent else str(Path.home() / "Projects"),
             agent=agent,
             guided=starter.local_projects(),
         )
+    if op.startswith("basic-"):
+        from team_basic import desk_action
+
+        return await asyncio.to_thread(desk_action, data, agent)
     if op == "fleet":
         return await fleet()
     if op == "gauges":
@@ -245,6 +260,8 @@ async def request(data, *, agent):
     project = data.get("project")
     if not isinstance(project, str) or project not in team.projects():
         raise ValueError("Select a linked project")
+    if project in db.all_items("basic"):
+        raise ValueError("Open the Basic project to work with its saved files and tests.")
     if op == "info":
         return await service.request(project, "code-info")
     if op == "starter":

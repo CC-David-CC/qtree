@@ -1349,3 +1349,144 @@ body[aria-busy="true"] header:before {
     grid-template-columns: 100px minmax(0, 1fr);
   }
 }
+
+/* Local projects */
+.project-options,
+.basic-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.project-options {
+  align-items: stretch;
+}
+button.project-action {
+  padding: 26px;
+  gap: 18px;
+  text-align: left;
+  justify-content: start;
+  white-space: normal;
+}
+button.project-action:first-child {
+  background: var(--dark);
+  color: white;
+  border-color: var(--dark);
+}
+button.project-action:first-child:hover {
+  background: #253843;
+}
+button.project-action:hover {
+  border-color: #91a6b1;
+}
+.project-action .badgeicon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.project-action:first-child .badgeicon {
+  background: var(--orange);
+  color: var(--dark);
+}
+.project-action > span:nth-child(2) {
+  flex: 1;
+}
+.project-action strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.project-action small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: #50636e;
+  margin-top: 3px;
+}
+.project-action:first-child small {
+  color: #cdd8df;
+}
+.basic-location,
+.basic-preview,
+.basic-item,
+#modal-title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.basic-location code,
+.basic-preview code {
+  display: block;
+  user-select: all;
+  font-size: 13px;
+  margin-top: 5px;
+}
+.basic-preview {
+  border-radius: 9px;
+  background: #edf5f7;
+  padding: 16px;
+}
+.basic-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 21px;
+}
+.basic-item > svg {
+  color: #71858e;
+}
+.basic-item small {
+  display: block;
+}
+.basic-item button.link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.basic-empty p {
+  margin-top: 4px;
+}
+#basic-results {
+  scroll-margin-top: 85px;
+}
+.card .sectionhead + .basic-empty {
+  padding-top: 16px;
+}
+.basic-columns .sectionhead + .padded {
+  padding-top: 17px;
+}
+.basic-columns .sectionhead p {
+  font-size: 13px;
+}
+.basic-columns pre {
+  font-size: 12.5px;
+}
+.basic-columns details details {
+  margin-top: 15px;
+}
+.basic-columns details .stack {
+  margin-top: 12px;
+}
+@media (max-width: 1040px) {
+  .basic-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .basic-columns section:last-child {
+    grid-row: 1;
+  }
+  button.project-action {
+    padding: 18px;
+    gap: 12px;
+  }
+}
+@media (max-width: 730px) {
+  .project-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .basic-item {
+    padding: 12px;
+    gap: 8px;
+  }
+}

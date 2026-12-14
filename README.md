@@ -1,8 +1,10 @@
 # qtree
 
-**[Start here · your first project](examples/hello/README.md)**
+**[Start a new project](BASIC.md)** with `qtree desk` or `/project` in Qcodex.
+Give it a name. Open a terminal or chat in the new folder. Run Python tests
+on the files you save, even before your first commit.
 
-Fix one missing letter. Follow a browser lesson or try a real job on one Linux computer. No AI account or fleet required.
+**[Try the guided Hello lesson](examples/hello/README.md)** to practice reviewing a separate tested branch. No AI account or fleet required.
 
 **Ask another machine a question about work your GPU already did.** Compare
 the answer with another branch, pick up where you left off, or give a
@@ -16,7 +18,7 @@ the original GPU may still finish sooner.
 
 ## Open the local fleet controller
 
-Run `qtree desk` for a private Chromium window. Inspect app servers,
+Run `qtree desk` for a private Chromium window. Choose **Fleet** to inspect app servers,
 RAM, disks, source lines and jobs. Drag a supervised job to a compatible
 host to copy or move its tested files, open a fresh dedicated session,
 or do both. Desk preserves the confirmed [session permissions](DESK.md#session-permissions)
@@ -26,7 +28,7 @@ permissions, placement and cleanup.
 
 ## Work on a project from Qcodex
 
-For a first job, [register Hello](examples/hello/README.md#for-people-who-already-run-a-qtree-project-home)
+For a first supervised team job, [register Hello](examples/hello/README.md#for-people-who-already-run-a-qtree-project-home)
 on the project home. Enter `/project hello` in Qcodex and choose **Fix the spelling**.
 Check the exact change and price before approving. Desk and Qcodex can
 reopen the same preview and tested result.
